@@ -1,0 +1,12 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true
+  },
+  // supabase/functions/** runs in Supabase's own Deno edge runtime, not in
+  // this Expo/Metro app — it has its own global `Deno` and imports straight
+  // from jsr:, neither of which this project's TypeScript setup knows about
+  // (nor should it; those files are never bundled into the app). Excluded so
+  // `tsc --noEmit` here checks the app, not a runtime it doesn't target.
+  "exclude": ["node_modules", "supabase/functions"]
+}

@@ -1,0 +1,276 @@
+// Single source of truth for the Kwiko look. Every screen pulls colors,
+// spacing and radii from here — change a value once and the whole app
+// follows, instead of hunting hex codes screen by screen.
+
+// Kwiko runs a dark theme in green and gold — the palette of the printed
+// pamphlet the shops are recruited with, so the paper in a shop owner's hand
+// and the app on their phone read as one brand. Every screen reads its
+// colours from here, so the whole app's skin is this one object.
+//
+// WHERE THE GREEN GOES. The brand green fills the header band and nothing
+// else. The page beneath it is a near-black neutral. An earlier pass made the
+// whole page green, and the result was that everything on it — tiles, cards,
+// artwork, the bottom bar — had to fight the background for attention, and
+// the app read as a wash of one colour rather than as content. Every serious
+// delivery app does the same thing: a coloured top, then a near-black page,
+// so the colour that reaches the eye is the colour of the goods.
+//
+// Gold is the second brand colour, not a highlight colour. It carries the
+// primary button, the brand mark, and the hairline "lining" along the bottom
+// of the header band — the one motif the pamphlet and the app share. It is
+// deliberately NOT on every card: a gold edge on everything is the same
+// mistake as a green everything, one step quieter.
+//
+// Two greens exist because one cannot do both jobs. `green900` is accent text
+// and icons ON a dark surface, so it has to be bright. `greenFill` is a
+// surface WITH white text on it, so it has to be dark. A single token was
+// always a compromise that failed one of the two.
+export const colors = {
+  // Brand — green
+  green900: '#35C077',
+  green100: '#17402B',
+  /** A green surface carrying white text: the `dark` button, filled states. */
+  greenFill: '#0F4E31',
+  headerBg: '#14663D',
+
+  // Brand — gold
+  yellow: '#E9BC55',
+  yellowDeep: '#B98A22',
+  /** Gold for small text and fine detail on a dark ground. */
+  goldSoft: '#F3D488',
+  /** The lining, and the ONLY place gold is spent as an edge: the bottom of
+   *  a header band, where it separates the green top section from the page.
+   *  It reads at 5.2:1 against the page below it, which is the contrast that
+   *  matters — the header is the thing it is drawing a line under. Cards,
+   *  product cards and the tab bars use the neutral `line`; a gold edge on
+   *  every box is the same mistake as a green page, one step quieter. */
+  goldLine: 'rgba(233,188,85,0.45)',
+  /** The logo PNG's own background. The brand mark backs itself with this so
+   *  an Android elevation shadow never haloes grey around the artwork — it is
+   *  the file's colour, not a palette choice, so it does not follow `yellow`. */
+  logoBacking: '#FFC72C',
+
+  // Text. Four steps, each one a real step: 15.3 / 10.4 / 6.4 / 5.2 against a
+  // card. Very slightly cool-neutral rather than sage — on a neutral ground a
+  // green-tinted grey reads as "the green leaked", which is the impression
+  // this whole pass exists to remove.
+  ink: '#F3F4F1',
+  body: '#C7CCC8',
+  muted: '#98A29B',
+  faint: '#889189',
+
+  // Surfaces. Near-black, with just enough green left in the mix that it sits
+  // under the header band as the same family rather than as a cold grey slab.
+  // The lift from page to card is small on purpose: spacing and a hairline do
+  // the separating, which is what stops a list of cards reading as a stack of
+  // boxes.
+  bg: '#0C0F0D',
+  surface: '#191E1B',
+  surfaceAlt: '#212724',
+  line: '#363E3A',
+  /** The UNFILLED half of a progress track, and large decorative type.
+   *
+   *  `line` is a hairline between two surfaces and is tuned for that job at
+   *  1.5:1 — correct for a divider, invisible as a bar. A route strip or a
+   *  timeline drawn in `line` leaves the rider puck floating on nothing, and
+   *  the whole point of a track is that you can see the part still to come.
+   *  3.5:1 on a card, 4.0:1 on the page: visible, still clearly the empty
+   *  half. */
+  track: '#6A746F',
+
+  // Status. Kept as their own hues rather than green-tinted: a warning that
+  // has drifted toward the brand colour stops reading as a warning.
+  danger: '#FF8674',
+  dangerBg: '#3A1A16',
+  warn: '#F5C043',
+  warnBg: '#37290F',
+  info: '#79B4FF',
+  infoBg: '#152B3E',
+
+  // Accents
+  star: '#F5B52C',
+  // The OFF track of a switch. It once borrowed `line`, which lands around
+  // 1.4:1 against a card — the control was effectively invisible in exactly
+  // the state a shop owner needs to find it in, since "off" is what they tap
+  // to reopen a closed shop or restock a sold-out item.
+  //
+  // This value is chosen for the KNOB that sits on it (4.3:1). What separates
+  // the track from the card is its `faint` border at 5.2:1 — the edge is what
+  // draws the control. Tuning the fill for the card instead cost the knob its
+  // contrast and bought a border nobody could see.
+  switchOff: '#5A7A5E',
+  // A disabled control states itself rather than being a half-transparent
+  // ghost of an enabled one. Blanket `opacity: 0.5` composited the label down
+  // to 1.8:1 on the dark button — the disabled state was unreadable, which is
+  // the one state that has to explain itself.
+  disabledBg: '#262B28',
+  disabledFg: '#A9B5A5',
+  // Skeleton placeholders sit between surfaceAlt and line so a loading
+  // card reads as "content is coming" rather than as an empty card.
+  skeleton: '#242A27',
+  // Foreground for anything sitting on yellow or on the brand green — the
+  // near-white `ink` would vanish on both.
+  onAccent: '#07120B',
+  // Scrim laid over artwork so white text stays readable on any image.
+  scrim: 'rgba(8,11,9,0.58)',
+
+  // On-dark
+  onDark: '#FFFFFF',
+  // 0.80, not 0.66: `headerBg` is three times brighter than the band this was
+  // set against, and at 0.66 every header eyebrow and subtitle dropped to
+  // 4.0:1 — and to 3.4:1 inside a translucent panel on that same band.
+  onDarkMuted: 'rgba(255,255,255,0.80)',
+  onDarkSurface: 'rgba(255,255,255,0.10)',
+  onDarkBorder: 'rgba(255,255,255,0.18)',
+} as const;
+
+// The customer tab bar floats over the content rather than sitting in the
+// layout flow, so every scrolling tab screen has to reserve this much room at
+// the bottom or its last row hides underneath the bar. One constant, so the
+// bar's height and the padding that clears it can never drift apart.
+export const layout = {
+  tabBarSpace: 96,
+  // The smallest a control may be and still be reliably hittable with a
+  // thumb. Both platform guidelines land in the 44–48dp range; anything under
+  // it gets either real padding or a hitSlop that brings it up to this.
+  // Kwiko's users are often holding the phone one-handed behind a shop
+  // counter, so this is a floor, not an aspiration.
+  minTarget: 44,
+} as const;
+
+// hitSlop that lifts a control of `size` up to layout.minTarget. Returns a
+// symmetric box, and never a negative one — a control that is already big
+// enough gets a small courtesy margin rather than a shrinking slop.
+export const slopTo = (size: number, min: number = layout.minTarget) => {
+  const pad = Math.max(6, Math.ceil((min - size) / 2));
+  return { top: pad, bottom: pad, left: pad, right: pad };
+};
+
+// Icon sizes. Every icon in the app used to carry its own hand-picked number,
+// which is how the set drifted down to 10–15px — individually defensible,
+// collectively a screen of specks. These are the defaults new code should
+// reach for; existing call sites still carry their own numbers, so this is
+// where the set is heading rather than where all of it already is.
+export const icon = {
+  /** Inline with small text: a clock beside a delivery time, a star in a chip. */
+  xs: 14,
+  /** Inline with body text, chevrons, field affordances. */
+  sm: 17,
+  /** The default: buttons, list rows, header controls. */
+  md: 20,
+  /** Feature icons: stat tiles, empty states, category wells. */
+  lg: 26,
+} as const;
+
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 28,
+  xxxl: 36,
+} as const;
+
+export const radius = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  pill: 999,
+} as const;
+
+export const type = {
+  display: { fontSize: 34, fontWeight: '800' as const, letterSpacing: 0.2 },
+  h1: { fontSize: 22, fontWeight: '800' as const },
+  h2: { fontSize: 17, fontWeight: '800' as const },
+  h3: { fontSize: 15.5, fontWeight: '700' as const },
+  body: { fontSize: 14, fontWeight: '500' as const },
+  bodyStrong: { fontSize: 14, fontWeight: '700' as const },
+  small: { fontSize: 12.5, fontWeight: '600' as const },
+  tiny: { fontSize: 10.5, fontWeight: '700' as const, letterSpacing: 0.6 },
+} as const;
+
+export const shadow = {
+  card: {
+    shadowColor: '#04140C',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  fab: {
+    shadowColor: colors.yellowDeep,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  bar: {
+    shadowColor: '#04140C',
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: -3 },
+    elevation: 12,
+  },
+} as const;
+
+// One place to format money so ₹ formatting never drifts between screens.
+// Grouped by hand in the Indian style (1,23,456) rather than via Intl —
+// React Native's JS engine ships an incomplete Intl, and a missing locale
+// there throws at runtime instead of degrading gracefully.
+export const money = (value: number) => {
+  const n = Number(value ?? 0);
+  const rounded = Math.round(n * 100) / 100;
+  const isNegative = rounded < 0;
+  const abs = Math.abs(rounded);
+
+  const whole = Math.floor(abs);
+  const paise = Math.round((abs - whole) * 100);
+
+  const digits = String(whole);
+  let grouped: string;
+  if (digits.length <= 3) {
+    grouped = digits;
+  } else {
+    const last3 = digits.slice(-3);
+    const rest = digits.slice(0, -3);
+    grouped = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last3;
+  }
+
+  const paiseSuffix = paise > 0 ? `.${String(paise).padStart(2, '0')}` : '';
+  return `${isNegative ? '-' : ''}₹${grouped}${paiseSuffix}`;
+};
+
+// Short, locale-safe date like "3 Sep 2026" — again avoiding Intl.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
+
+// "12 Aug, 4:05 pm" — used where the time of day matters (order rows,
+// status timelines) and the bare date would be ambiguous.
+export const formatDateTime = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const h24 = d.getHours();
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const mins = String(d.getMinutes()).padStart(2, '0');
+  const suffix = h24 < 12 ? 'am' : 'pm';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${h12}:${mins} ${suffix}`;
+};
+
+// Discount percentage for an offer, or null when no offer is running.
+// Returns null (rather than 0) for a nonsense mrp — an mrp at or below
+// the selling price is a data-entry slip, and showing "0% off" next to
+// a struck-out price looks broken to the customer.
+export const discountPercent = (price: number, mrp: number | null) => {
+  if (mrp == null) return null;
+  const p = Number(price);
+  const m = Number(mrp);
+  if (!Number.isFinite(p) || !Number.isFinite(m) || m <= p || m <= 0) return null;
+  return Math.round(((m - p) / m) * 100);
+};

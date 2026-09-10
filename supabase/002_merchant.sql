@@ -1,0 +1,6 @@
+-- SUPERSEDED — do not run this file.
+--
+-- Everything that was here is now included in 002_upgrade.sql, together with
+-- the account/profile changes (shop hours, shop tagline, review policies).
+-- Run supabase/002_upgrade.sql instead. It is idempotent, so it is safe to
+-- run even if you already ran an earlier version of this file.

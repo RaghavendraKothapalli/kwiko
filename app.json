@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Kwiko",
+    "slug": "kwiko",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "kwiko",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kwiko.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Kwiko uses your location to fill in your delivery address and help the rider find your door."
+      }
+    },
+    "android": {
+      "package": "com.kwiko.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFC72C",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Kwiko uses your location to fill in your delivery address and help the rider find your door.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0A3A21"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fa1204de-5abe-45e2-bcd2-13a01d3ebd75"
+      }
+    },
+    "owner": "kvg20042407"
+  }
+}

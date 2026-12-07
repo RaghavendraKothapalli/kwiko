@@ -25,7 +25,7 @@ import { Product } from './types';
  *  shapes of the same row. */
 const PRODUCT_SELECT =
   'id, shop_id, name, description, price, mrp, unit, image_url, is_available, ' +
-  'category, is_veg, shops!inner(name, is_approved)';
+  'category, is_veg, duration_minutes, shops!inner(name, is_approved)';
 
 /** How far back "popular" looks. Long enough to have data in a town doing a
  *  few dozen orders a day, short enough that a festival week does not define

@@ -9,11 +9,13 @@ import { useAuth } from '../../lib/AuthContext';
 import { useCart } from '../../lib/CartContext';
 import { useLanguage, TranslationKey } from '../../lib/LanguageContext';
 import { colors, radius, spacing, type as typo, layout, discountPercent, slopTo } from '../../lib/theme';
+import { useDisplay, fs } from '../../lib/DisplayContext';
 import { Icon, IconName } from '../../components/Icon';
 import { Avatar, Skeleton, RatingChip, BrandMark } from '../../components/ui';
 import { fetchUnreadCount } from '../../lib/notifications';
 import { ProductCard } from '../../components/ProductCard';
 import { CATEGORY_ART, BANNER_ART, HERO_ART } from '../../components/art';
+import { SUPPORT_PHONE } from '../../lib/config';
 import {
   VERTICALS, CATEGORIES, verticalDef, Vertical, ProductCategory,
 } from '../../lib/catalog';
@@ -26,7 +28,6 @@ import { Shop, Product } from '../../lib/types';
 // this, the pills set a state variable nothing read — every tile in every
 // mode opened the same grocery shop list.)
 
-const SUPPORT_NUMBER = '+919030242869';
 
 // 42dp control + 6 above + 6 below = 54dp of height, and nothing added
 // sideways where the neighbours are.
@@ -47,10 +48,28 @@ const greetingKey = (): TranslationKey => {
   return 'greetingNight';
 };
 
+// The glyph that fronts each vertical in the switcher strip. Kept here rather
+// than on VerticalDef because it is a property of this one control, not of
+// the vertical itself — the shop list and the category grid already have
+// their own, richer artwork for the same three things.
+const TAB_ICON: Record<Vertical, IconName> = {
+  grocery: 'staples',
+  meat: 'chicken',
+  food: 'biryani',
+  services: 'broom',
+};
+
 export default function HomeScreen({ navigation }: any) {
   const { count } = useCart();
   const { fullName, customerId } = useAuth();
   const { language, toggleLanguage, t } = useLanguage();
+  // Home's own catalogue text — section headings and the category grid —
+  // follows the same setting the product cards do. The header band above it
+  // deliberately does not: the greeting, the address and the search box are
+  // chrome, not catalogue, and growing them eats the screen the goods are
+  // supposed to be shown in.
+  const { scale: textScale } = useDisplay();
+  const s = stylesFor(textScale);
 
   const [vertical, setVertical] = useState<Vertical>('grocery');
   const [shops, setShops] = useState<Shop[]>([]);
@@ -88,14 +107,12 @@ export default function HomeScreen({ navigation }: any) {
   const gridInner = width - spacing.lg * 2 - 1;
   const tileWidth = (gridInner - spacing.md * 3) / 4;
   const freshWidth = (gridInner - spacing.md) / 2;
-  // The glyph was a flat 26px inside a tile that is ~86px on a normal phone —
-  // 30% fill, which is why the grid read as coloured squares with something
-  // small floating in the middle rather than as a set of category icons.
-  // Scaling it off the tile keeps that ratio right on a 320dp phone and on a
-  // 480dp one instead of only on the device it was eyeballed against. 0.54:
-  // at 0.46 the glyph still sat inside a wide margin of artwork, which is the
-  // "icons look small" the tiles were actually guilty of.
-  const catGlyph = Math.round(tileWidth * 0.54);
+  // There is no catGlyph any more. The grid used to be coloured squares with
+  // an outline icon floating in the middle, and the fix kept being "make the
+  // glyph bigger" — 26px, then 54% of the tile — when the real problem was
+  // that the tile itself said nothing. Each tile is now a drawing of its own
+  // category, so the glyph it was carrying has been removed rather than
+  // resized again.
 
   const load = useCallback(
     async (v: Vertical) => {
@@ -105,7 +122,7 @@ export default function HomeScreen({ navigation }: any) {
       // product a merchant has not categorised yet still belongs in its
       // shop's storefront, and should not vanish from Home because of it.
       const productSelect =
-        'id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg, shops!inner(name, is_approved, category)';
+        'id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg, duration_minutes, shops!inner(name, is_approved, category)';
 
       const [shopRes, offerRes, freshRes] = await Promise.all([
         supabase
@@ -245,7 +262,7 @@ export default function HomeScreen({ navigation }: any) {
 
     const { data, error: pErr } = await supabase
       .from('products')
-      .select('id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg, shops!inner(name, is_approved)')
+      .select('id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg, duration_minutes, shops!inner(name, is_approved)')
       .in('id', ids)
       .eq('is_available', true)
       .eq('shops.is_approved', true);
@@ -412,7 +429,7 @@ export default function HomeScreen({ navigation }: any) {
               </TouchableOpacity>
               <TouchableOpacity
                 style={s.iconBtn}
-                onPress={() => Linking.openURL(`tel:${SUPPORT_NUMBER}`)}
+                onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE}`)}
                 hitSlop={VSLOP}
               >
                 <Icon name="phone" size={20} color={colors.onDark} />
@@ -477,6 +494,11 @@ export default function HomeScreen({ navigation }: any) {
             <Text style={s.searchText}>{t('searchPlaceholder')}</Text>
           </TouchableOpacity>
 
+          {/* Icon plus label, not label alone. Four word-pills in a row all
+              look identical until you read them, which makes switching
+              vertical a reading task rather than a pointing one — and this
+              strip is the most-tapped control on the most-opened screen. The
+              glyph is what the thumb aims at; the word confirms it. */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
             {VERTICALS.map((v) => {
               const active = vertical === v.key;
@@ -487,11 +509,17 @@ export default function HomeScreen({ navigation }: any) {
                   style={[s.tab, active && s.tabActive]}
                   onPress={() => switchVertical(v.key)}
                 >
+                  <Icon
+                    name={TAB_ICON[v.key]}
+                    size={18}
+                    color={active ? colors.onAccent : colors.onDarkMuted}
+                  />
                   <Text style={[s.tabText, active && s.tabTextActive]}>{t(v.labelKey)}</Text>
                 </TouchableOpacity>
               );
             })}
             <View style={[s.tab, s.tabDisabled]}>
+              <Icon name="medicine" size={18} color={colors.onDarkMuted} />
               <Text style={s.tabText}>{t('tabMedicine')} · {t('soon')}</Text>
             </View>
           </ScrollView>
@@ -540,7 +568,11 @@ export default function HomeScreen({ navigation }: any) {
                   style={s.catArt}
                   imageStyle={s.catArtImage}
                 >
-                  <Icon name={cat.icon} size={catGlyph} color={colors.onDark} />
+                  {/* No glyph. The tile behind is a drawing of the thing
+                      itself, and stamping the outline icon over it gave every
+                      tile two subjects. The icon still earns its place in the
+                      category chips and on a product card, where there is no
+                      illustration to carry the meaning. */}
                   {cat.comingSoon ? (
                     <View style={s.soonBadge}>
                       <Text style={s.soonText}>{t('soon')}</Text>
@@ -561,7 +593,8 @@ export default function HomeScreen({ navigation }: any) {
               style={s.catArt}
               imageStyle={s.catArtImage}
             >
-              <Icon name="shops" size={catGlyph} color={colors.onDark} />
+              {/* Same as the tiles above: the shopfront is drawn into the
+                  art, so there is no glyph to add over it. */}
             </ImageBackground>
             <Text style={s.catLabel} numberOfLines={2}>{t(def.allShopsLabelKey)}</Text>
           </TouchableOpacity>
@@ -721,6 +754,12 @@ export default function HomeScreen({ navigation }: any) {
 function SectionTitle({
   title, subtitle, actionLabel, onAction,
 }: { title: string; subtitle?: string; actionLabel?: string; onAction?: () => void }) {
+  // These two live outside HomeScreen, so they cannot borrow its `s` — they
+  // have to read the setting themselves. This is the heading over every rail
+  // on the screen, so it is precisely the text the control exists to grow.
+  const { scale } = useDisplay();
+  const s = stylesFor(scale);
+
   return (
     <View style={s.sectionRow}>
       <View style={s.sectionText}>
@@ -737,6 +776,9 @@ function SectionTitle({
 }
 
 function RailSkeleton() {
+  const { scale } = useDisplay();
+  const s = stylesFor(scale);
+
   return (
     <View style={s.railSkeleton}>
       {[0, 1, 2].map((i) => (
@@ -750,7 +792,9 @@ function RailSkeleton() {
   );
 }
 
-const s = StyleSheet.create({
+// Only the catalogue half of this sheet takes the scale — see the note by
+// useDisplay() above. Everything else is a fixed size on purpose.
+const makeStyles = (z: number) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   scroll: { paddingBottom: layout.tabBarSpace },
 
@@ -771,15 +815,15 @@ const s = StyleSheet.create({
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 },
   brandText: { flex: 1 },
-  eyebrow: { ...typo.tiny, fontSize: 9.5, color: colors.onDarkMuted },
-  heroTitle: { fontSize: 18, fontWeight: '800', color: colors.onDark, marginTop: 2 },
+  eyebrow: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.onDarkMuted },
+  heroTitle: { fontSize: 18, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, marginTop: 2 },
   heroActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   langBtn: {
     height: 42, minWidth: 42, paddingHorizontal: 11, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.onDarkBorder,
     alignItems: 'center', justifyContent: 'center',
   },
-  langBtnText: { fontSize: 12.5, fontWeight: '800', color: colors.onDark },
+  langBtnText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
   iconBtn: {
     width: 42, height: 42, borderRadius: radius.md, backgroundColor: colors.onDarkSurface,
     borderWidth: 1, borderColor: colors.onDarkBorder,
@@ -798,8 +842,8 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6,
     marginTop: spacing.md, paddingVertical: spacing.sm,
   },
-  locationLabel: { fontSize: 11.5, fontWeight: '600', color: colors.onDarkMuted },
-  locationValue: { flex: 1, fontSize: 12.5, fontWeight: '800', color: colors.onDark },
+  locationLabel: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted },
+  locationValue: { flex: 1, fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
@@ -807,17 +851,24 @@ const s = StyleSheet.create({
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.onDarkBorder,
     paddingHorizontal: spacing.lg, height: 46, marginTop: spacing.md,
   },
-  searchText: { flex: 1, fontSize: 13.5, fontWeight: '600', color: colors.onDarkMuted },
+  searchText: { flex: 1, fontSize: 13.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted },
 
   tabs: { gap: spacing.sm, paddingTop: spacing.lg, paddingRight: spacing.lg },
+  // The switcher strip. This is the highest-consequence control on Home —
+  // it decides which of four storefronts the customer is standing in — and
+  // it was set in 12px, smaller than the product names underneath it. The
+  // pills also grew: 10dp of vertical padding on a 14px label puts the
+  // control comfortably over the 44dp thumb target, which matters because
+  // these are tapped while walking.
   tab: {
-    paddingVertical: 8, paddingHorizontal: 15, borderRadius: radius.pill,
+    flexDirection: 'row', alignItems: 'center', gap: 7,
+    paddingVertical: 10, paddingHorizontal: 16, borderRadius: radius.pill,
     borderWidth: 1, borderColor: colors.onDarkBorder,
   },
   tabActive: { backgroundColor: colors.yellow, borderColor: colors.yellow },
   tabDisabled: { opacity: 0.55 },
-  tabText: { fontSize: 12, fontWeight: '700', color: colors.onDarkMuted },
-  tabTextActive: { color: colors.onAccent, fontWeight: '800' },
+  tabText: { fontSize: 14, fontFamily: 'Figtree-Bold', color: colors.onDarkMuted },
+  tabTextActive: { color: colors.onAccent, fontFamily: 'Figtree-ExtraBold' },
 
   /* Banners */
   bannerRow: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xl },
@@ -831,8 +882,8 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm,
   },
-  bannerTitle: { fontSize: 14.5, fontWeight: '800', color: colors.onDark },
-  bannerSub: { fontSize: 11.5, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
+  bannerTitle: { fontSize: 14.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
+  bannerSub: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
 
   /* Sections */
   sectionRow: {
@@ -840,9 +891,9 @@ const s = StyleSheet.create({
     marginHorizontal: spacing.lg, marginTop: spacing.xxl, marginBottom: spacing.lg, gap: spacing.md,
   },
   sectionText: { flex: 1 },
-  sectionTitle: { fontSize: 16.5, fontWeight: '800', color: colors.ink },
-  sectionSub: { fontSize: 11.5, fontWeight: '600', color: colors.muted, marginTop: 2 },
-  sectionAction: { color: colors.green900, fontWeight: '800', fontSize: 12 },
+  sectionTitle: { fontSize: fs(18, z), fontFamily: 'Figtree-ExtraBold', color: colors.ink, letterSpacing: -0.25 },
+  sectionSub: { fontSize: fs(12.5, z), fontFamily: 'Figtree-SemiBold', color: colors.muted, marginTop: 2 },
+  sectionAction: { color: colors.green900, fontFamily: 'Figtree-ExtraBold', fontSize: 12 },
 
   /* Category grid */
   grid: {
@@ -856,13 +907,21 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   catArtImage: { resizeMode: 'cover' },
-  catLabel: { fontSize: 10.5, fontWeight: '700', color: colors.body, textAlign: 'center', lineHeight: 14 },
+  // 12, not 10.5. This label is the only text on the busiest grid in the app
+  // and it was set smaller than the fine print on a product card — the tile
+  // above it does most of the identifying, but "Oil, Ghee & Masala" and
+  // "Dairy, Bread & Eggs" are not guessable from a drawing alone, which is
+  // exactly when a shopper has to read the word.
+  catLabel: {
+    fontSize: fs(12, z), fontFamily: 'Figtree-Bold', color: colors.ink,
+    textAlign: 'center', lineHeight: fs(16, z),
+  },
   soonBadge: {
     position: 'absolute', bottom: 5,
     backgroundColor: 'rgba(8,11,9,0.76)', borderRadius: radius.sm,
     paddingHorizontal: 6, paddingVertical: 2,
   },
-  soonText: { fontSize: 8.5, fontWeight: '800', color: colors.onDarkMuted },
+  soonText: { fontSize: 8.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDarkMuted },
 
   /* Rails */
   rail: { gap: spacing.md, paddingHorizontal: spacing.lg },
@@ -882,15 +941,15 @@ const s = StyleSheet.create({
   shopDot: { borderRadius: radius.sm, paddingHorizontal: 7, paddingVertical: 3 },
   shopDotOpen: { backgroundColor: colors.green900 },
   shopDotClosed: { backgroundColor: 'rgba(8,11,9,0.76)' },
-  shopDotText: { fontSize: 9, fontWeight: '800', color: colors.onAccent },
+  shopDotText: { fontSize: 9, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
   // On the dark "closed" pill the near-black onAccent would disappear.
   shopDotTextClosed: { color: colors.onDarkMuted },
   shopRating: {},
   shopBody: { padding: spacing.md, gap: 3 },
-  shopName: { fontSize: 13.5, fontWeight: '800', color: colors.ink },
+  shopName: { fontSize: 13.5, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
   shopMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  shopMeta: { flexShrink: 1, fontSize: 10.5, fontWeight: '600', color: colors.muted },
-  shopDotSep: { fontSize: 10.5, color: colors.faint },
+  shopMeta: { flexShrink: 1, fontSize: 10.5, fontFamily: 'Figtree-SemiBold', color: colors.muted },
+  shopDotSep: { fontSize: 10.5, fontFamily: 'Figtree-Regular', color: colors.faint },
 
   /* Fresh grid */
   freshGrid: {
@@ -910,7 +969,17 @@ const s = StyleSheet.create({
     marginTop: spacing.lg, backgroundColor: colors.green900,
     borderRadius: radius.md, paddingHorizontal: spacing.xl, paddingVertical: 10,
   },
-  retryText: { fontSize: 13, fontWeight: '800', color: colors.onAccent },
+  retryText: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
 
   cartSpacer: { height: 8 },
 });
+
+const sheetCache = new Map<number, ReturnType<typeof makeStyles>>();
+const stylesFor = (z: number) => {
+  let sheet = sheetCache.get(z);
+  if (!sheet) {
+    sheet = makeStyles(z);
+    sheetCache.set(z, sheet);
+  }
+  return sheet;
+};

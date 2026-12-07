@@ -123,7 +123,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           i.product.id === productId ? { ...i, quantity: i.quantity - 1 } : i
         );
       }
-      return prev.filter((i) => i.product.id !== productId);
+      const next = prev.filter((i) => i.product.id !== productId);
+      // Same rule as removeLine below: emptying the cart releases the shop
+      // lock. This path is the one a customer actually takes — tapping − on
+      // the last unit until the stepper turns back into ADD — and it used to
+      // leave `shopId` pointing at a shop with nothing in the basket. The
+      // cart then behaved as though it were still committed to that shop:
+      // the empty-cart suggestion rails refuse to load while a shop is set,
+      // so the screen stayed blank for the rest of the session, and the next
+      // shop's first item would ask "switch shops?" against an empty cart.
+      if (next.length === 0) setShopId(null);
+      return next;
     });
   };
 

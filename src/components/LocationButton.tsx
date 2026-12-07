@@ -189,12 +189,12 @@ const lb = StyleSheet.create({
   iconWrapError: { backgroundColor: 'rgba(0,0,0,0.30)' },
 
   text: { flex: 1 },
-  title: { fontSize: 13.5, fontWeight: '800', color: colors.ink },
+  title: { fontSize: 13.5, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
   titleError: { color: colors.warn },
-  sub: { fontSize: 11.5, fontWeight: '600', color: colors.muted, marginTop: 2, lineHeight: 16 },
+  sub: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.muted, marginTop: 2, lineHeight: 16 },
   subError: { color: colors.warn },
 
-  action: { fontSize: 12, fontWeight: '800', color: colors.green900 },
+  action: { fontSize: 12, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
   actionError: { color: colors.warn },
 });
 

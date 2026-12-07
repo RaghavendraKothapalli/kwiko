@@ -17,7 +17,10 @@ import { supabase } from './supabase';
 // id), it just never gets a working token until you build one. See
 // KWIKO-008-NOTES.md.
 
-export type OwnerType = 'customer' | 'merchant';
+// 'merchant' keys on a SHOP id, 'customer' and 'delivery' on the person's own
+// row. Matches the check constraint on push_tokens — see 010_auth_roles.sql,
+// which widened it when the delivery app arrived.
+export type OwnerType = 'customer' | 'merchant' | 'delivery';
 
 // This device's most recently registered Expo push token, kept in memory so
 // logout can retire it. Not persisted — a cold app start re-registers (and

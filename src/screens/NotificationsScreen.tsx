@@ -178,5 +178,5 @@ const s = StyleSheet.create({
   rowBody: { flex: 1, gap: 2 },
   rowTitle: { ...typo.bodyStrong, color: colors.ink },
   rowSub: { ...typo.small, color: colors.muted, lineHeight: 17 },
-  rowTime: { ...typo.tiny, fontSize: 10, color: colors.faint, marginTop: 2 },
+  rowTime: { ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Regular', color: colors.faint, marginTop: 2 },
 });

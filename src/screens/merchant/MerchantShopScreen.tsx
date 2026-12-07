@@ -14,6 +14,7 @@ import MerchantOrdersScreen from './MerchantOrdersScreen';
 import MerchantCatalogueScreen from './MerchantCatalogueScreen';
 import MerchantEarningsScreen from './MerchantEarningsScreen';
 import MerchantCalendarScreen from './MerchantCalendarScreen';
+import MerchantScheduleScreen from './MerchantScheduleScreen';
 import MerchantCalculatorScreen from './MerchantCalculatorScreen';
 
 const Tab = createBottomTabNavigator();
@@ -136,6 +137,9 @@ function MerchantStackShell({ navigation }: any) {
           they belong inside MerchantProvider for exactly the reason Settings
           does, one comment up. */}
       <MerchantStack.Screen name="MerchantCalendar" component={MerchantCalendarScreen} />
+      {/* Reads the shop's slot_capacity to say how full each window is, so
+          it needs MerchantProvider exactly as the two above do. */}
+      <MerchantStack.Screen name="MerchantSchedule" component={MerchantScheduleScreen} />
       <MerchantStack.Screen name="MerchantCalculator" component={MerchantCalculatorScreen} />
     </MerchantStack.Navigator>
   );
@@ -163,6 +167,6 @@ const s = StyleSheet.create({
     paddingBottom: 22,
   },
   tabItem: { flex: 1, alignItems: 'center', gap: 4, borderRadius: radius.md, paddingHorizontal: spacing.xs },
-  tabLabel: { fontSize: 9.5, fontWeight: '600', color: colors.faint },
-  tabLabelActive: { color: colors.green900, fontWeight: '800' },
+  tabLabel: { fontSize: 9.5, fontFamily: 'Figtree-SemiBold', color: colors.faint },
+  tabLabelActive: { color: colors.green900, fontFamily: 'Figtree-ExtraBold' },
 });

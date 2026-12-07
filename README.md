@@ -1,83 +1,96 @@
-# Kovvur Delivery — App
+# Kwiko
 
-A working starter build: customer app (grocery live, food/medicine/fruit tabs
-shown as "coming soon") + merchant order queue, on the architecture we scoped
-together — Expo (React Native) + Supabase (database/auth/realtime) + Razorpay
-(phase 2) + Google Maps (phase 2, for the rider app).
+**Hyperlocal quick-commerce for Kovvur, Andhra Pradesh** — groceries, food, medicine and local services, delivered by neighbourhood shops and riders. Built solo, Telugu-first, for a town the big quick-commerce players don't serve.
 
-## What's built right now (real, working code)
+> **Status:** pre-launch, in active development. Private repository.
 
-- `supabase/schema.sql` — the **full** database schema: customers, shops,
-  products, categories, addresses, orders, order_items, order_status_history,
-  riders, payments, commissions (via `commission_rate`/`commission_amount`),
-  refunds, reviews, complaints. Rider and admin features plug into these same
-  tables later — this schema does not need to change when you build phase 2.
-- Customer app: phone OTP login → category home screen (grocery live, others
-  marked coming soon) → shop list → shop catalogue with cart → checkout
-  (COD only) → live stage-based order tracking → order history.
-- Merchant mode: incoming-orders queue with accept / reject / start preparing
-  / mark ready for pickup, updating in real time via Supabase Realtime.
-- Call-to-order icon on the home screen for anyone who'd rather phone in an
-  order, per our earlier conversation about not excluding less tech-comfortable
-  customers.
-- Deep-link scaffolding (`kovvurdelivery://shop/<shopId>`) for the shop QR
-  code plan — scanning a shop's QR should jump straight to that shop's page.
+---
 
-## What's deliberately NOT built yet, and why
+## What it is
 
-- **Rider app / admin panel** — the schema supports them, but per our scope
-  discussion you run delivery by phone/WhatsApp with your friends for now,
-  and use Supabase's own dashboard as your admin panel until order volume
-  justifies building real UIs for either.
-- **UPI/Razorpay payment** — COD only for now; adding Razorpay later is a
-  contained change (new payment flow in Checkout.tsx), not a rewrite.
-- **Live GPS tracking** — stage-based tracking (confirmed → preparing →
-  picked up → delivered) is what's built, which gives most of the "feels
-  alive" delight at a fraction of the engineering cost of real-time GPS.
-- **Voice assistant, subscriptions, referrals, platform fee** — all phase-2+
-  per our sequencing discussion; add them once you have real usage data.
+Kwiko is one mobile app with **three faces**, chosen automatically from the verified phone number — there is no role picker:
 
-## Setup — steps you need to do (can't be done from here)
+| Role | What they get |
+|---|---|
+| **Customer** | Browse shops and categories, search, cart, checkout, live order tracking with delivery-partner position and arrival estimate, order history, ratings, saved addresses, in-app notifications |
+| **Shop (merchant)** | Live incoming-orders queue (accept / reject / prepare / ready), catalogue and product editor, schedule and calendar, earnings, dashboard, settings |
+| **Delivery partner** | Online/offline toggle, job queue, accept → picked up → delivered, directions, tap-to-call, earnings split into delivery pay vs. cash collected |
 
-1. **Create a free Supabase project** at supabase.com. In the SQL Editor,
-   run `supabase/schema.sql` to create all the tables.
-2. **Enable Phone Auth** in Supabase (Authentication → Providers → Phone),
-   and connect an SMS provider (MSG91 is commonly used and cost-effective
-   in India) so OTP messages actually send.
-3. Copy your project's URL and anon key into `src/lib/supabase.ts`.
-4. **Add your pilot shops manually** in the Supabase table editor (`shops`
-   and `products` tables) to test with real data — no shop-signup screen is
-   built yet since you're personally onboarding your first 8-10 shops by
-   hand anyway.
-5. Run the app:
-   ```
-   npm install
-   npx expo start
-   ```
-   Scan the QR code with the Expo Go app on an Android phone to test on a
-   real device.
-6. **Google Play Console account** (₹2,100 one-time) — needed near the end,
-   once you're ready to publish, not on day one.
+## Highlights
 
-## Suggested 40-50 day plan from here
+- **Real phone-OTP authentication** via Supabase Auth with a custom **SMS hook** (Edge Function) that sends OTPs through MSG91 using DLT-approved templates.
+- **Database-enforced roles.** Row-level security policies are written against the signed-in user; the public `anon` key opens nothing on its own. Roles change server-side and reach the phone the next time the app foregrounds — no reinstall.
+- **Bilingual, Telugu by default.** Full English + Telugu UI, including terms and conditions per role with versioned, recorded acceptance.
+- **Live delivery tracking.** Partner location is shared only while a job is in hand, stored as a single overwritten row per partner (where they are — never where they've been). Customers see distance, an ETA and a progress track; a stale position says so instead of pretending to be current.
+- **Push notifications.** Order status, cart reminders, restock alerts and engagement nudges via Expo Notifications + FCM, dispatched by scheduled Edge Functions.
+- **Services & slots.** Bookable local services with time-slot picking alongside regular goods.
+- **Deep links.** `kwiko://shop/<shopId>` opens a shop directly — designed for printed shop QR codes.
+- **Pay on delivery** for V1; online payments are a planned, contained addition.
 
-**Week 1-2 — Get it running with real data.** Set up Supabase, add your
-first 5-8 pilot shops and their products by hand, get OTP login actually
-sending SMS, place test orders end-to-end on your own phone.
+## Tech stack
 
-**Week 3-4 — Real-device testing with actual shop owners.** Walk a few
-partner shop owners through the merchant order screen on their own phones.
-Fix whatever breaks — this is where most of the real bugs surface, not in
-code review.
+| Layer | Tech |
+|---|---|
+| App | Expo SDK 57, React Native 0.86, React 19, TypeScript |
+| Navigation | React Navigation 7 (native stack + bottom tabs) |
+| Backend | Supabase — Postgres, Auth, Realtime, Row-Level Security |
+| Serverless | Supabase Edge Functions (Deno): `sms-hook`, `push-send`, `notification-cron` |
+| Messaging | MSG91 (SMS/OTP), Expo Notifications + Firebase Cloud Messaging (push) |
+| Delivery | EAS Build (Android) and EAS Update (OTA) |
 
-**Week 5 — Polish and Play Store submission.** App icon, splash screen,
-Telugu translations for the UI text, privacy policy page, submit to Google
-Play (review typically takes a few days — build in buffer here).
+## Repository layout
 
-**Week 6-7 (buffer, inside your 40-50 day window) — Soft launch.** Bring
-your 36 pilot shops online in phased batches per the rollout plan we
-discussed, not all at once.
+```
+App.tsx                  Root: providers, role-based navigators, deep links
+src/
+  components/            Shared UI (cards, rails, toasts, live order bar, slot picker)
+  lib/                   Auth, cart, language/i18n, location, tracking, notifications, theme
+  screens/
+    customer/            Home, search, cart, checkout, tracking, history, account
+    merchant/            Dashboard, orders, catalogue, schedule, earnings, settings
+    delivery/            Jobs, earnings, account
+supabase/
+  schema.sql             Base schema
+  002 … 010_*.sql        Ordered migrations (merchant, catalogue, location, tracking,
+                         notifications, services, hardening, slots, auth & roles)
+  functions/             Edge Functions (sms-hook, push-send, notification-cron)
+```
 
-This timeline gets you a real, working, launchable V1 — the rider app,
-admin panel, UPI payments, and subscriptions are the natural next phase
-once this is live and you have real order data to build them against.
+## Getting started
+
+```bash
+npm install
+npx expo start
+```
+
+Scan the QR code with Expo Go on an Android phone. Push notifications and OTA updates need a real build:
+
+```bash
+eas build --profile development --platform android
+```
+
+### Backend setup (summary)
+
+1. Create a Supabase project and run `supabase/schema.sql`, then each numbered migration in order.
+2. Enable **Phone** auth and register the **Send SMS hook** pointing at the `sms-hook` function (`supabase functions deploy sms-hook --no-verify-jwt`).
+3. Set the function secrets (`SEND_SMS_HOOK_SECRET`, `MSG91_AUTHKEY`, `MSG91_TEMPLATE_ID`, `DISPATCH_SECRET`). For testing without SMS credits, set `DEV_LOG_OTP=true` — and turn it off before real users arrive.
+4. Put your project URL and anon key in `src/lib/supabase.ts`.
+
+Detailed release notes live in the `KWIKO-0xx-NOTES.md` files.
+
+## Roadmap
+
+- Embedded map and road-distance ETA
+- Online payments (UPI) alongside cash on delivery
+- Customer-facing order cancellation (database support already in place)
+- Persisted display/language settings
+- Legal review of the merchant and delivery-partner terms before launch
+
+## Author
+
+Built by **Raghavendra Kothapalli** — B.Tech CS (AI/ML), Lovely Professional University.
+[LinkedIn](https://www.linkedin.com/in/raghavendrakothapalli/) · [GitHub](https://github.com/RaghavendraKothapalli)
+
+## License
+
+MIT (see `LICENSE`).

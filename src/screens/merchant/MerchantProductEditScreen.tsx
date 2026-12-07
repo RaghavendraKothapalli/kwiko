@@ -11,6 +11,7 @@ import { Card, DarkStatusBar, EmptyState, LoadingView, VegMark } from '../../com
 import { Toggle } from '../../components/merchantUi';
 import {
   CATEGORIES, ProductCategory, VEG_LOCKED, categoryDef, pickerCategoriesFor, Vertical,
+  isBookable, verticalForShopCategory,
 } from '../../lib/catalog';
 
 // Units a Kovvur kirana actually sells in. Free text would invite typos
@@ -27,6 +28,9 @@ export default function MerchantProductEditScreen({ route, navigation }: any) {
   const [price, setPrice] = useState('');
   const [mrp, setMrp] = useState('');
   const [unit, setUnit] = useState('pc');
+  // Minutes, as typed. Kept as a string like price and mrp are, so a
+  // half-entered value does not become NaN on every keystroke.
+  const [duration, setDuration] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [available, setAvailable] = useState(true);
   const [category, setCategory] = useState<ProductCategory | null>(null);
@@ -70,7 +74,7 @@ export default function MerchantProductEditScreen({ route, navigation }: any) {
           ? Promise.resolve({ data: null, error: null } as const)
           : supabase
               .from('products')
-              .select('name, description, price, mrp, unit, image_url, is_available, category, is_veg')
+              .select('name, description, price, mrp, unit, image_url, is_available, category, is_veg, duration_minutes')
               .eq('id', productId)
               .maybeSingle(),
       ]);
@@ -82,7 +86,7 @@ export default function MerchantProductEditScreen({ route, navigation }: any) {
         return;
       }
       const raw = shopRes.data.category as string | undefined;
-      const v: Vertical = raw === 'meat' || raw === 'food' ? raw : 'grocery';
+      const v: Vertical = verticalForShopCategory(raw);
       setShopVertical(v);
 
       const data = productRes.data as any;
@@ -109,6 +113,7 @@ export default function MerchantProductEditScreen({ route, navigation }: any) {
         setPrice(String(data.price ?? ''));
         setMrp(data.mrp != null ? String(data.mrp) : '');
         setUnit(data.unit ?? 'pc');
+        setDuration(data.duration_minutes != null ? String(data.duration_minutes) : '');
         setImageUrl(data.image_url ?? '');
         setAvailable(data.is_available ?? true);
         setCategory((data.category ?? null) as ProductCategory | null);
@@ -143,6 +148,14 @@ export default function MerchantProductEditScreen({ route, navigation }: any) {
     if (pinned && !list.includes(pinned)) return [pinned, ...list];
     return list;
   }, [shopVertical, loading]);
+
+  // Null rather than 0 for an empty or nonsense entry: the column's check
+  // constraint rejects 0, and "not stated" is a legitimate answer — the card
+  // simply shows no duration rather than claiming the job takes no time.
+  const durationValue = useMemo(() => {
+    const n = Number.parseInt(duration.trim(), 10);
+    return Number.isFinite(n) && n > 0 && n <= 1440 ? n : null;
+  }, [duration]);
 
   const vegLocked = category != null && VEG_LOCKED[category] === true;
   const showVegControl = categoryDef(category)?.vertical === 'food';
@@ -187,6 +200,11 @@ export default function MerchantProductEditScreen({ route, navigation }: any) {
       is_available: available,
       category,
       is_veg: effectiveVeg,
+      // Only ever written for a bookable category. Explicitly nulled
+      // otherwise, so a product refiled from "Shoe care" to "Snacks" does not
+      // keep a stale 30-minute duration that the card would then render as a
+      // delivery promise.
+      duration_minutes: isBookable(category) ? durationValue : null,
     };
 
     const { error } = isNew
@@ -390,6 +408,26 @@ export default function MerchantProductEditScreen({ route, navigation }: any) {
           {category ? t('mCategoryHint') : `${t('mUncategorised')} · ${t('mCategoryHint')}`}
         </Text>
 
+        {/* -------- How long the job takes (services only) --------
+            Sits under the category rather than beside the price because it
+            only exists once a service category is chosen, and a field that
+            appears and disappears next to the money is unsettling to a shop
+            owner mid-edit. */}
+        {isBookable(category) ? (
+          <>
+            <Text style={s.label}>{t('mDuration')}</Text>
+            <TextInput
+              style={s.input}
+              value={duration}
+              onChangeText={setDuration}
+              keyboardType="number-pad"
+              placeholder={t('mDurationPlaceholder')}
+              placeholderTextColor={colors.faint}
+            />
+            <Text style={s.hint}>{t('mDurationHint')}</Text>
+          </>
+        ) : null}
+
         {/* -------- Veg / non-veg -------- */}
         {showVegControl ? (
           <>
@@ -496,13 +534,13 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxxl },
 
-  label: { ...typo.small, color: colors.body, fontWeight: '800', marginTop: spacing.lg, marginBottom: spacing.sm },
-  hint: { fontSize: 11.5, color: colors.muted, lineHeight: 16, marginTop: spacing.sm, fontWeight: '500' },
+  label: { ...typo.small, color: colors.body, fontFamily: 'Figtree-ExtraBold', marginTop: spacing.lg, marginBottom: spacing.sm },
+  hint: { fontSize: 11.5, color: colors.muted, lineHeight: 16, marginTop: spacing.sm, fontFamily: 'Figtree-Medium' },
   input: {
     backgroundColor: colors.surface, borderRadius: radius.md,
     borderWidth: 1.4, borderColor: colors.line,
     paddingHorizontal: spacing.lg, paddingVertical: 13,
-    fontSize: 14.5, color: colors.ink,
+    fontSize: 14.5, fontFamily: 'Figtree-Regular', color: colors.ink,
   },
 
   priceRow: { flexDirection: 'row', gap: spacing.md },
@@ -513,8 +551,8 @@ const s = StyleSheet.create({
     borderWidth: 1.4, borderColor: colors.line,
     paddingHorizontal: spacing.lg, paddingVertical: 13,
   },
-  rupeeSign: { fontSize: 15, fontWeight: '800', color: colors.muted },
-  moneyField: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink, padding: 0 },
+  rupeeSign: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.muted },
+  moneyField: { flex: 1, fontSize: 15, fontFamily: 'Figtree-Bold', color: colors.ink, padding: 0 },
 
   unitRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   unitChip: {
@@ -522,7 +560,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
   },
   unitChipActive: { backgroundColor: colors.green900, borderColor: colors.green900 },
-  unitText: { fontSize: 12.5, fontWeight: '700', color: colors.body },
+  unitText: { fontSize: 12.5, fontFamily: 'Figtree-Bold', color: colors.body },
   unitTextActive: { color: colors.onAccent },
   // Same pill as a unit chip, but carrying an icon alongside the label.
   catChip: {
@@ -535,12 +573,12 @@ const s = StyleSheet.create({
   // solid green900 chip (about 1.45:1), so selecting "Veg" looked like the
   // mark had failed to render.
   vegChipActive: { backgroundColor: colors.surfaceAlt, borderColor: colors.green900, borderWidth: 1.8 },
-  vegTextActive: { color: colors.ink, fontWeight: '800' },
+  vegTextActive: { color: colors.ink, fontFamily: 'Figtree-ExtraBold' },
 
   availCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
   availText: { flex: 1 },
-  availTitle: { fontSize: 14, fontWeight: '800', color: colors.ink },
-  availSub: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  availTitle: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  availSub: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
 
   previewLabel: {
     ...typo.tiny, color: colors.muted, marginTop: spacing.xxl, marginBottom: spacing.md,
@@ -553,26 +591,26 @@ const s = StyleSheet.create({
   },
   previewInfo: { flex: 1 },
   previewNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  previewName: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.ink },
-  previewDesc: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  previewName: { flexShrink: 1, fontSize: 14, fontFamily: 'Figtree-Bold', color: colors.ink },
+  previewDesc: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
   previewPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, flexWrap: 'wrap' },
-  previewPrice: { fontSize: 14, fontWeight: '800', color: colors.ink },
-  previewMrp: { fontSize: 12, fontWeight: '600', color: colors.faint, textDecorationLine: 'line-through' },
+  previewPrice: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  previewMrp: { fontSize: 12, fontFamily: 'Figtree-SemiBold', color: colors.faint, textDecorationLine: 'line-through' },
   previewBadge: { backgroundColor: colors.green100, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
-  previewBadgeText: { fontSize: 10, fontWeight: '800', color: colors.green900 },
-  previewUnit: { fontSize: 11.5, fontWeight: '600', color: colors.muted },
+  previewBadgeText: { fontSize: 10, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
+  previewUnit: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.muted },
   previewAdd: {
     borderWidth: 1.4, borderColor: colors.green900, borderRadius: radius.sm,
     paddingHorizontal: 14, paddingVertical: 7,
   },
-  previewAddText: { fontSize: 12.5, fontWeight: '800', color: colors.green900 },
-  previewOut: { fontSize: 11.5, fontWeight: '800', color: colors.danger },
+  previewAddText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
+  previewOut: { fontSize: 11.5, fontFamily: 'Figtree-ExtraBold', color: colors.danger },
 
   deleteLink: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     marginTop: spacing.xxl, paddingVertical: spacing.md,
   },
-  deleteText: { fontSize: 13, fontWeight: '800', color: colors.danger },
+  deleteText: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.danger },
 
   bar: {
     backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line,
@@ -582,6 +620,6 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     backgroundColor: colors.yellow, borderRadius: radius.md, paddingVertical: 15,
   },
-  saveText: { fontSize: 15, fontWeight: '800', color: colors.onAccent },
+  saveText: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
   busy: { opacity: 0.5 },
 });

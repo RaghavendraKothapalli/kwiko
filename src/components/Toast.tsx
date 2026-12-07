@@ -144,5 +144,5 @@ const s = StyleSheet.create({
     maxWidth: 460,
     ...shadow.bar,
   },
-  text: { flex: 1, fontSize: 13, fontWeight: '700', lineHeight: 18 },
+  text: { flex: 1, fontSize: 13, fontFamily: 'Figtree-Bold', lineHeight: 18 },
 });

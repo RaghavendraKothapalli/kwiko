@@ -11,14 +11,30 @@ import { colors, radius, spacing, type as typo, shadow, money } from '../../lib/
 import { Icon } from '../../components/Icon';
 import { Button, Card, DarkStatusBar, DetailRow, Divider, EmptyState, LoadingView } from '../../components/ui';
 import { LocationButton } from '../../components/LocationButton';
+import { ServiceSlotPicker } from '../../components/ServiceSlotPicker';
+import {
+  describeSlot, fetchSlotCapacity, fetchSlotLoad, slotState, slotForHour,
+} from '../../lib/slots';
+import { isBookable } from '../../lib/catalog';
+import { DELIVERY_FEE } from '../../lib/config';
 import { Coords } from '../../lib/location';
-
-const DELIVERY_FEE = 20;
 
 export default function CheckoutScreen({ navigation }: any) {
   const { items, shopId, total, clearCart } = useCart();
   const { t } = useLanguage();
   const { customerId } = useAuth();
+
+  // A cart is single-shop and a shop sits in exactly one vertical, so a cart
+  // is either all goods or all services — never a mix. That is what lets this
+  // be one flag for the whole screen rather than a per-line decision.
+  const isServiceOrder = items.some((i) => isBookable(i.product.category));
+  const [scheduledFor, setScheduledFor] = useState<Date | null>(null);
+
+  // Nobody delivers a bathroom clean. Charging the goods delivery fee on a
+  // service would be a second, unexplained ₹20 on top of a price that already
+  // includes the visit — and the bill row is hidden below rather than shown
+  // as ₹0, because a zero line invites the question it is trying to avoid.
+  const deliveryFee = isServiceOrder ? 0 : DELIVERY_FEE;
 
   const [addressId, setAddressId] = useState<string | null>(null);
   const [addressText, setAddressText] = useState('');
@@ -202,6 +218,50 @@ export default function CheckoutScreen({ navigation }: any) {
 
     setPlacing(true);
 
+    // 0. A booking is re-checked against the clock and the provider's diary
+    //    at the moment of writing, not at the moment of picking.
+    //
+    //    ServiceSlotPicker reads both once when it mounts and then holds
+    //    still, which is right for a control somebody is tapping — but a
+    //    checkout screen can sit open on a kitchen counter for an hour. Two
+    //    things can have happened in that hour: the slot can have slid inside
+    //    the two-hour lead time, and somebody else can have taken the last
+    //    place in it. Neither is rare, and both produce the same failure —
+    //    a provider who finds out on the day — so both are caught here.
+    //
+    //    This is the check the old comment in ServiceSlotPicker claimed was
+    //    already happening. It was not.
+    if (isServiceOrder) {
+      if (!scheduledFor) {
+        setPlacing(false);
+        Alert.alert(t('slotChosen'), t('slotRequired'));
+        return;
+      }
+      const slot = slotForHour(scheduledFor.getHours());
+      if (slot) {
+        const [cap, tally] = await Promise.all([
+          fetchSlotCapacity(shopId),
+          fetchSlotLoad({ shopId, from: scheduledFor, days: 1 }),
+        ]);
+        const state = slotState({
+          day: scheduledFor,
+          slot,
+          now: new Date(),
+          load: tally,
+          capacity: cap,
+        });
+        if (state !== 'open') {
+          setPlacing(false);
+          setScheduledFor(null);
+          Alert.alert(
+            t('slotGoneTitle'),
+            state === 'full' ? t('slotGoneFull') : t('slotGoneSoon')
+          );
+          return;
+        }
+      }
+    }
+
     // 1. Make sure we have an address row to point the order at.
     let resolvedAddressId = addressId;
 
@@ -332,11 +392,15 @@ export default function CheckoutScreen({ navigation }: any) {
         address_id: resolvedAddressId,
         payment_method: 'cod',
         goods_total: total,
-        delivery_fee: DELIVERY_FEE,
+        delivery_fee: deliveryFee,
         commission_rate_snapshot: commissionRate,
         commission_amount: commissionAmount,
-        total_amount: total + DELIVERY_FEE,
+        total_amount: total + deliveryFee,
         status: 'placed',
+        // Null for everything that is delivered rather than booked, which is
+        // how the merchant screens and the tracking header tell the two apart
+        // without needing the product rows joined.
+        scheduled_for: scheduledFor ? scheduledFor.toISOString() : null,
         // Snapshotted for exactly the reason the product names are: the
         // address row stays editable after the order is placed, and an order
         // already on its way must not change destination underneath the shop.
@@ -426,8 +490,12 @@ export default function CheckoutScreen({ navigation }: any) {
     );
   }
 
-  const grandTotal = total + DELIVERY_FEE;
-  const canOrder = !!customerId && !!addressText.trim();
+  const grandTotal = total + deliveryFee;
+  // A service order without a slot is not an order — it is a request with no
+  // time attached, which the provider cannot act on and the customer cannot
+  // plan around. So the button stays off until a window is picked, rather
+  // than letting it through and chasing the customer for a time afterwards.
+  const canOrder = !!customerId && !!addressText.trim() && (!isServiceOrder || scheduledFor != null);
 
   return (
     <KeyboardAvoidingView
@@ -536,6 +604,22 @@ export default function CheckoutScreen({ navigation }: any) {
         )}
 
         {/* -------- Payment -------- */}
+        {/* -------- When (services only) --------
+            Sits directly after the address on purpose: "where" and "when" are
+            one thought for a customer booking a visit, and separating them
+            with the payment block would make the slot read as an optional
+            extra rather than as half the booking. */}
+        {isServiceOrder ? (
+          <>
+            <Text style={s.sectionTitle}>{t('slotTitle')}</Text>
+            <Card>
+              <Text style={s.slotSub}>{t('slotSub')}</Text>
+              <View style={s.slotSpacer} />
+              <ServiceSlotPicker shopId={shopId} value={scheduledFor} onChange={setScheduledFor} />
+            </Card>
+          </>
+        ) : null}
+
         <Text style={s.sectionTitle}>{t('paymentMethod')}</Text>
         <Card style={s.paymentCard}>
           <View style={s.paymentIcon}>
@@ -552,7 +636,11 @@ export default function CheckoutScreen({ navigation }: any) {
         <Text style={s.sectionTitle}>{t('billDetails')}</Text>
         <Card>
           <DetailRow label={t('itemsTotal')} value={money(total)} />
-          <DetailRow label={t('deliveryFee')} value={money(DELIVERY_FEE)} />
+          {isServiceOrder ? (
+            scheduledFor ? <DetailRow label={t('slotChosen')} value={describeSlot(scheduledFor, t)} /> : null
+          ) : (
+            <DetailRow label={t('deliveryFee')} value={money(deliveryFee)} />
+          )}
           <Divider />
           <DetailRow label={t('toPay')} value={money(grandTotal)} strong />
         </Card>
@@ -583,6 +671,8 @@ const s = StyleSheet.create({
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
 
   sectionTitle: { ...typo.h3, color: colors.ink, marginTop: spacing.xl, marginBottom: spacing.md },
+  slotSub: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium' },
+  slotSpacer: { height: spacing.md },
 
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   itemDivider: { marginVertical: spacing.md },
@@ -590,26 +680,26 @@ const s = StyleSheet.create({
     minWidth: 28, height: 28, borderRadius: radius.sm, backgroundColor: colors.green100,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
   },
-  qtyChipText: { fontSize: 12.5, fontWeight: '800', color: colors.green900 },
+  qtyChipText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
   itemInfo: { flex: 1 },
-  itemName: { fontSize: 14, fontWeight: '700', color: colors.ink, lineHeight: 19 },
-  itemUnit: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
-  itemTotal: { fontSize: 14, fontWeight: '800', color: colors.ink },
+  itemName: { fontSize: 14, fontFamily: 'Figtree-Bold', color: colors.ink, lineHeight: 19 },
+  itemUnit: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
+  itemTotal: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
 
   noticeCard: { flexDirection: 'row', gap: spacing.md, backgroundColor: colors.warnBg, borderColor: colors.warnBg },
   noticeText: { flex: 1 },
-  noticeTitle: { fontSize: 13.5, fontWeight: '800', color: colors.warn },
-  noticeSub: { fontSize: 12.5, color: colors.warn, marginTop: 3, lineHeight: 18, fontWeight: '500' },
+  noticeTitle: { fontSize: 13.5, fontFamily: 'Figtree-ExtraBold', color: colors.warn },
+  noticeSub: { fontSize: 12.5, color: colors.warn, marginTop: 3, lineHeight: 18, fontFamily: 'Figtree-Medium' },
 
-  addressInput: { fontSize: 14, color: colors.ink, minHeight: 44, padding: 0, textAlignVertical: 'top' },
-  landmarkInput: { fontSize: 14, color: colors.ink, padding: 0 },
+  addressInput: { fontSize: 14, fontFamily: 'Figtree-Regular', color: colors.ink, minHeight: 44, padding: 0, textAlignVertical: 'top' },
+  landmarkInput: { fontSize: 14, fontFamily: 'Figtree-Regular', color: colors.ink, padding: 0 },
 
   locateBtn: { marginBottom: spacing.md },
   savedAddress: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   savedAddressText: { flex: 1 },
-  addressLine: { fontSize: 14, fontWeight: '600', color: colors.ink, lineHeight: 20 },
-  landmarkLine: { ...typo.small, color: colors.muted, marginTop: 3, fontWeight: '500' },
-  editLink: { fontSize: 12.5, fontWeight: '800', color: colors.green900 },
+  addressLine: { fontSize: 14, fontFamily: 'Figtree-SemiBold', color: colors.ink, lineHeight: 20 },
+  landmarkLine: { ...typo.small, color: colors.muted, marginTop: 3, fontFamily: 'Figtree-Medium' },
+  editLink: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
   hitSlop: { top: 10, bottom: 10, left: 10, right: 10 },
 
   paymentCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -618,15 +708,15 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   paymentText: { flex: 1 },
-  paymentTitle: { fontSize: 14, fontWeight: '700', color: colors.ink },
-  paymentSub: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  paymentTitle: { fontSize: 14, fontFamily: 'Figtree-Bold', color: colors.ink },
+  paymentSub: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
 
   bar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line,
     paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: 26, ...shadow.bar,
   },
-  barLabel: { ...typo.small, color: colors.muted, fontWeight: '600' },
-  barTotal: { fontSize: 19, fontWeight: '800', color: colors.ink, marginTop: 1 },
+  barLabel: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-SemiBold' },
+  barTotal: { fontSize: 19, fontFamily: 'Figtree-ExtraBold', color: colors.ink, marginTop: 1 },
   barBtn: { paddingHorizontal: spacing.xxl },
 });

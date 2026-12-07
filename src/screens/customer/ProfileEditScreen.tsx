@@ -96,7 +96,7 @@ const s = StyleSheet.create({
   avatarWrap: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.xl, marginTop: spacing.sm },
   avatarNote: {
     ...typo.small, color: colors.muted, textAlign: 'center',
-    fontWeight: '500', marginHorizontal: spacing.xxl, lineHeight: 17,
+    fontFamily: 'Figtree-Medium', marginHorizontal: spacing.xxl, lineHeight: 17,
   },
   card: { gap: 0 },
   gap: { height: spacing.lg },

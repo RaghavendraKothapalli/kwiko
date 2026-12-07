@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Linking, TouchableOpacity, TextInput,
-  ImageBackground,
+  ImageBackground, Image,
 } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/AuthContext';
@@ -10,10 +10,13 @@ import { useToast } from '../../components/Toast';
 import { fetchNextOrderSuggestions } from '../../lib/suggestions';
 import { colors, radius, spacing, type as typo, money, slopTo, formatDateTime } from '../../lib/theme';
 import { Icon, IconName } from '../../components/Icon';
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from '../../lib/config';
 import { Card, DarkStatusBar, LoadingView, Divider, DetailRow } from '../../components/ui';
 import { ProductRail } from '../../components/ProductRail';
+import { describeSlot } from '../../components/ServiceSlotPicker';
 import { tileForCategory } from '../../components/art';
 import { OrderStatus, Product } from '../../lib/types';
+import { LivePartnerCard } from '../../components/LivePartnerCard';
 
 // The screen a customer actually sits on. Everything else in the app is
 // visited once per order; this one is opened again and again for the twenty
@@ -48,10 +51,6 @@ const stageIndexFor = (status: OrderStatus) => {
   return i;
 };
 
-const SUPPORT_NUMBER = '+919030242869';
-/** Digits only, no +, the way wa.me wants it. */
-const SUPPORT_WA = '919030242869';
-
 // Small-town amounts. Blinkit's ₹20/₹30/₹50 is a metro ladder; on a ₹300
 // kirana order in Kovvur the first rung has to be reachable or the whole
 // card reads as a demand rather than an offer.
@@ -78,6 +77,12 @@ interface OrderRow {
   created_at: string;
   notes: string | null;
   shop_id: string;
+  /** Set on a service booking, null on anything delivered. Its presence is
+   *  what switches this screen from a countdown to an appointment. */
+  scheduled_for: string | null;
+  /** The delivery partner who took this job, once somebody has. Null until
+   *  then, which is what the live card keys off. */
+  rider_id: string | null;
   shops?: { name: string; lat: number | null; lng: number | null; delivery_minutes: number | null }
     | { name: string; lat: number | null; lng: number | null; delivery_minutes: number | null }[]
     | null;
@@ -141,7 +146,7 @@ export default function OrderTrackingScreen({ route, navigation }: any) {
     const { data, error } = await supabase
       .from('orders')
       .select(
-        'id, status, total_amount, goods_total, delivery_fee, created_at, notes, shop_id, ' +
+        'id, status, total_amount, goods_total, delivery_fee, created_at, notes, shop_id, scheduled_for, rider_id, ' +
           'shops ( name, lat, lng, delivery_minutes ), ' +
           'addresses ( label, full_address, landmark, lat, lng ), ' +
           'order_items ( id, quantity, product_name_snapshot, unit_price, line_total, product_id, products ( category ) )'
@@ -266,16 +271,40 @@ export default function OrderTrackingScreen({ route, navigation }: any) {
     return Math.min(left, promised);
   }, [order?.created_at, shop?.delivery_minutes, now]);
 
+  // A booked visit, rather than a delivery on its way.
+  const scheduled = useMemo(() => {
+    if (!order?.scheduled_for) return null;
+    const d = new Date(order.scheduled_for);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }, [order?.scheduled_for]);
+
+  // Past the shop's own promise and still not delivered. Worth saying out
+  // loud: a customer who can see the app knows it is late trusts the app more
+  // than one who is left to work it out from a countdown that stopped moving.
+  // Said once, in a band, in amber — late is not broken, and a red bar over a
+  // delivery that is still coming reads as a cancellation.
+  //
+  // A booking is never "late" against the twenty-minute delivery clock, only
+  // against its own slot — so the band waits until the window itself has
+  // passed rather than firing an hour after a customer books next Thursday.
+  const runningLate = scheduled
+    ? inFlight && now > scheduled.getTime() + 3 * 3_600_000
+    : inFlight && minutesLeft != null && minutesLeft <= 0;
+
   const etaLine = useMemo(() => {
     if (cancelled) return t('cancelledNote');
     if (delivered) return t('etaDelivered');
+    // An appointment states its window; it does not count down. "Arriving in
+    // 12 minutes" under a house painting booked for Thursday is the single
+    // most wrong sentence this screen could print.
+    if (scheduled) return describeSlot(scheduled, t);
     if (minutesLeft == null) return t('etaSoon');
     // Past the promise, stop counting down into negative numbers and say the
     // true thing instead. A customer watching "-4 minutes" loses trust in
     // every other number on the screen.
     if (minutesLeft <= 0) return t('etaAnyMinute');
     return `${t('etaArrivingIn')} ${minutesLeft} ${minutesLeft === 1 ? t('minuteWord') : t('minutesWord')}`;
-  }, [cancelled, delivered, minutesLeft, t]);
+  }, [cancelled, delivered, scheduled, minutesLeft, t]);
 
   const distanceKm = useMemo(() => {
     if (shop?.lat == null || shop?.lng == null) return null;
@@ -331,7 +360,7 @@ export default function OrderTrackingScreen({ route, navigation }: any) {
 
   const openWhatsApp = () => {
     const text = encodeURIComponent(`${t('waPrefill')} #${shortId}`);
-    Linking.openURL(`https://wa.me/${SUPPORT_WA}?text=${text}`).catch(() => {
+    Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`).catch(() => {
       toast(t('waFailed'), 'error');
     });
   };
@@ -376,6 +405,16 @@ export default function OrderTrackingScreen({ route, navigation }: any) {
           </View>
         ) : null}
       </View>
+
+      {/* Outside the ScrollView, directly under the band: an order that has
+          slipped its promise should say so where the ETA is, not somewhere
+          the customer has to scroll to find. */}
+      {runningLate ? (
+        <View style={s.lateBanner}>
+          <Icon name="clock" size={14} color={colors.lateFg} />
+          <Text style={s.lateText} numberOfLines={1}>{t('etaRunningLate')}</Text>
+        </View>
+      ) : null}
 
       <ScrollView
         contentContainerStyle={s.scroll}
@@ -432,34 +471,71 @@ export default function OrderTrackingScreen({ route, navigation }: any) {
           </Card>
         ) : null}
 
+        {/* ---------------- Live partner position ----------------
+
+            Replaces the generic "a rider is on the way" card with the actual
+            answer the moment somebody has taken the job: who they are, where
+            they are, and how long. The card below stays for the window
+            BEFORE a partner has been assigned, when there is genuinely
+            nothing to show but reassurance. */}
+        {inFlight && order?.rider_id ? (
+          <LivePartnerCard
+            riderId={order.rider_id}
+            status={status ?? 'ready_for_pickup'}
+            destination={
+              address?.lat != null && address?.lng != null
+                ? { lat: address.lat, lng: address.lng }
+                : null
+            }
+            origin={
+              shop?.lat != null && shop?.lng != null
+                ? { lat: shop.lat, lng: shop.lng }
+                : null
+            }
+          />
+        ) : null}
+
         {/* ---------------- Rider assignment ---------------- */}
-        {inFlight ? (
+        {inFlight && !order?.rider_id ? (
           <Card style={s.riderCard}>
-            <View style={s.riderIcon}>
-              <Icon
-                name={currentIndex >= 3 ? 'bike' : 'user'}
-                size={22}
-                color={colors.goldSoft}
-              />
+            {/* A face, not a glyph. The person carrying your food is the one
+                part of this screen that is actually a person, and a generic
+                outline icon is the point at which an app stops sounding like
+                it is run by anybody. */}
+            <Image
+              source={require('../../../assets/art/rider-avatar.png')}
+              style={s.riderAvatar}
+              resizeMode="cover"
+            />
+            <View style={s.riderCopy}>
+              <Text style={s.riderTitle}>
+                {currentIndex >= 3 ? t('riderOnWayTitle') : t('riderPendingTitle')}
+              </Text>
+              <Text style={s.riderText}>
+                {currentIndex >= 3 ? t('riderOnWay') : t('riderPending')}
+              </Text>
             </View>
-            <Text style={s.riderText}>
-              {currentIndex >= 3 ? t('riderOnWay') : t('riderPending')}
-            </Text>
           </Card>
         ) : null}
 
         {/* ---------------- Tip ---------------- */}
         {tipSupported && inFlight ? (
           <Card style={s.tipCard}>
-            <View style={s.tipHead}>
-              <View style={s.tipIcon}>
-                <Icon name="gift" size={19} color={colors.goldSoft} />
-              </View>
-              <View style={s.tipHeadText}>
+            {/* The copy sits ON the artwork rather than beside it. A tip is an
+                ask, and an ask lands better over a picture of the person being
+                asked for than next to a gift icon. The scene is composed dark
+                on its left two-thirds precisely so this text keeps its
+                contrast without a scrim. */}
+            <ImageBackground
+              source={require('../../../assets/art/rider-scene.png')}
+              style={s.tipBanner}
+              imageStyle={s.tipBannerImage}
+            >
+              <View style={s.tipBannerCopy}>
                 <Text style={s.tipTitle}>{t('tipTitle')}</Text>
                 <Text style={s.tipSub}>{t('tipSub')}</Text>
               </View>
-            </View>
+            </ImageBackground>
 
             <View style={s.tipRow}>
               {TIP_OPTIONS.map((amount) => {
@@ -633,7 +709,7 @@ export default function OrderTrackingScreen({ route, navigation }: any) {
         <Card style={s.block}>
           <TouchableOpacity
             style={s.linkRow}
-            onPress={() => Linking.openURL(`tel:${SUPPORT_NUMBER}`)}
+            onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE}`)}
             activeOpacity={0.8}
           >
             <View style={s.rowIcon}>
@@ -812,15 +888,30 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   headerText: { flex: 1 },
-  headerEyebrow: { ...typo.tiny, fontSize: 9.5, color: colors.onDarkMuted },
-  headerTitle: { fontSize: 19, fontWeight: '800', color: colors.onDark, marginTop: 3 },
+  // The eyebrow states the stage, the title states the time. The title is the
+  // reason the screen gets reopened, so it is set at hero size with the
+  // negative tracking that keeps a long line ("Arriving in 14 minutes") from
+  // reading loose — and the eyebrow is deliberately small and quiet so the
+  // two never compete.
+  headerEyebrow: {
+    ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Bold',
+    color: colors.onDarkMuted, letterSpacing: 0.7, textTransform: 'uppercase',
+  },
+  headerTitle: { ...typo.hero, fontSize: 24, color: colors.onDark, marginTop: 4 },
+
+  lateBanner: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+    backgroundColor: colors.lateBg,
+    paddingVertical: 9, paddingHorizontal: spacing.lg,
+  },
+  lateText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.lateFg },
   livePill: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: colors.onDarkSurface,
     borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6,
   },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.goldSoft },
-  liveText: { fontSize: 9.5, fontWeight: '800', color: colors.onDark, letterSpacing: 0.5 },
+  liveText: { fontSize: 9.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, letterSpacing: 0.5 },
 
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxxl, gap: spacing.md },
 
@@ -837,7 +928,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: colors.line,
     alignItems: 'center', justifyContent: 'center',
   },
-  routeLabel: { fontSize: 10.5, fontWeight: '700', color: colors.body, textAlign: 'center' },
+  routeLabel: { fontSize: 10.5, fontFamily: 'Figtree-Bold', color: colors.body, textAlign: 'center' },
   // The bike sits on the track, so the track owns the vertical centring of
   // the wells (44 / 2 = 22, minus half the 3px line).
   routeTrack: { flex: 1, height: 44, justifyContent: 'center' },
@@ -861,29 +952,30 @@ const s = StyleSheet.create({
     marginTop: spacing.lg,
     justifyContent: 'center',
   },
-  routeMetaText: { ...typo.small, color: colors.muted, fontWeight: '500' },
+  routeMetaText: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium' },
 
   // ---- rider ----
   riderCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  riderIcon: {
-    width: 42, height: 42, borderRadius: radius.md,
-    backgroundColor: colors.surfaceAlt,
-    alignItems: 'center', justifyContent: 'center',
+  riderAvatar: {
+    width: 52, height: 52, borderRadius: 26,
+    borderWidth: 1.5, borderColor: colors.goldLine,
   },
-  riderText: { flex: 1, ...typo.body, color: colors.body, lineHeight: 20 },
+  riderCopy: { flex: 1, gap: 2 },
+  riderTitle: { ...typo.h3, color: colors.ink },
+  riderText: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', lineHeight: 18 },
 
   // ---- tip ----
-  tipCard: { gap: spacing.lg },
-  tipHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  tipIcon: {
-    width: 42, height: 42, borderRadius: radius.md,
-    backgroundColor: colors.surfaceAlt,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  tipHeadText: { flex: 1 },
-  tipTitle: { ...typo.h3, color: colors.ink },
-  tipSub: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: 2 },
-  tipRow: { flexDirection: 'row', gap: spacing.md },
+  tipCard: { gap: spacing.lg, padding: 0, paddingBottom: spacing.lg, overflow: 'hidden' },
+  tipBanner: { height: 116, justifyContent: 'flex-end' },
+  tipBannerImage: { resizeMode: 'cover' },
+  // Two-thirds, so the copy stops well clear of the figure on the right
+  // whatever the phone's width does to the image's crop.
+  tipBannerCopy: { width: '66%', padding: spacing.lg, gap: 3 },
+  tipTitle: { ...typo.h3, color: colors.onDark },
+  tipSub: { ...typo.small, color: colors.onDarkMuted, fontFamily: 'Figtree-Medium' },
+  // The card lost its own padding so the banner could run edge to edge, so
+  // everything below the banner puts it back on itself.
+  tipRow: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
   tipChip: {
     flex: 1, minHeight: 44, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.line,
@@ -891,9 +983,12 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   tipChipOn: { backgroundColor: colors.yellow, borderColor: colors.yellow },
-  tipChipText: { fontSize: 14, fontWeight: '800', color: colors.body },
+  tipChipText: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.body },
   tipChipTextOn: { color: colors.onAccent },
-  tipNote: { ...typo.small, color: colors.goldSoft, fontWeight: '600' },
+  tipNote: {
+    ...typo.small, color: colors.goldSoft, fontFamily: 'Figtree-SemiBold',
+    paddingHorizontal: spacing.lg,
+  },
 
   // ---- generic rows ----
   block: {},
@@ -910,7 +1005,7 @@ const s = StyleSheet.create({
   },
   rowText: { flex: 1 },
   rowTitle: { ...typo.bodyStrong, color: colors.ink },
-  rowSub: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: 2 },
+  rowSub: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: 2 },
 
   // ---- instructions ----
   noteCard: {},
@@ -920,7 +1015,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: colors.line,
     backgroundColor: colors.surfaceAlt,
     paddingHorizontal: spacing.md, paddingVertical: spacing.md,
-    color: colors.ink, fontSize: 14,
+    color: colors.ink, fontSize: 14, fontFamily: 'Figtree-Regular',
   },
   noteSave: {
     alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center',
@@ -928,7 +1023,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.yellow,
   },
   noteSaveBusy: { backgroundColor: colors.disabledBg },
-  noteSaveText: { fontSize: 13.5, fontWeight: '800', color: colors.onAccent },
+  noteSaveText: { fontSize: 13.5, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
 
   // ---- delivery details ----
   detailRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
@@ -938,9 +1033,9 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   detailText: { flex: 1 },
-  detailLabel: { ...typo.tiny, fontSize: 9.5, color: colors.muted },
+  detailLabel: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.muted },
   detailValue: { ...typo.body, color: colors.ink, marginTop: 3, lineHeight: 19 },
-  detailHint: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: 2 },
+  detailHint: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: 2 },
 
   // ---- stepper ----
   stepperCard: { paddingVertical: spacing.xl },
@@ -957,9 +1052,9 @@ const s = StyleSheet.create({
   stepLineDone: { backgroundColor: colors.green900 },
   stepText: { flex: 1, paddingBottom: spacing.xl },
   stepTextLast: { paddingBottom: 0 },
-  stepTitle: { fontSize: 14.5, fontWeight: '700', color: colors.ink },
+  stepTitle: { fontSize: 14.5, fontFamily: 'Figtree-Bold', color: colors.ink },
   stepTitlePending: { color: colors.faint },
-  stepSub: { ...typo.small, color: colors.body, marginTop: 3, fontWeight: '500', lineHeight: 18 },
+  stepSub: { ...typo.small, color: colors.body, marginTop: 3, fontFamily: 'Figtree-Medium', lineHeight: 18 },
   stepSubPending: { color: colors.faint },
 
   // ---- summary ----
@@ -974,23 +1069,23 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(8,11,9,0.62)',
     paddingVertical: 2, alignItems: 'center',
   },
-  thumbQty: { fontSize: 9.5, fontWeight: '800', color: colors.onDark },
+  thumbQty: { fontSize: 9.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
   thumbMore: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1, borderColor: colors.line,
     alignItems: 'center', justifyContent: 'center',
   },
-  thumbMoreText: { fontSize: 12.5, fontWeight: '800', color: colors.body },
+  thumbMoreText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.body },
   summaryToggle: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 6, marginTop: spacing.lg, minHeight: 44,
   },
-  summaryToggleText: { fontSize: 12.5, fontWeight: '700', color: colors.green900 },
+  summaryToggleText: { fontSize: 12.5, fontFamily: 'Figtree-Bold', color: colors.green900 },
   summaryBody: { marginTop: spacing.sm },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 7 },
   lineName: { flex: 1, ...typo.body, color: colors.body, lineHeight: 19 },
-  lineQty: { ...typo.small, color: colors.muted, fontWeight: '700' },
-  lineAmount: { fontSize: 13.5, fontWeight: '800', color: colors.ink, minWidth: 62, textAlign: 'right' },
+  lineQty: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Bold' },
+  lineAmount: { fontSize: 13.5, fontFamily: 'Figtree-ExtraBold', color: colors.ink, minWidth: 62, textAlign: 'right' },
 
   railBlock: { marginTop: spacing.lg },
 
@@ -1000,11 +1095,11 @@ const s = StyleSheet.create({
   // a brand line is worth the room.
   watermark: { marginTop: spacing.xxxl, paddingHorizontal: spacing.sm },
   watermarkRow: { flexDirection: 'row', alignItems: 'center' },
-  watermarkText: { fontSize: 27, fontWeight: '800', color: colors.track, letterSpacing: -0.5 },
+  watermarkText: { fontSize: 27, fontFamily: 'Figtree-ExtraBold', color: colors.track, letterSpacing: -0.5 },
   watermarkHeart: { marginLeft: spacing.md },
   watermarkRule: {
     height: 1, backgroundColor: colors.line,
     marginTop: spacing.xl, marginBottom: spacing.md, opacity: 0.6,
   },
-  watermarkBrand: { fontSize: 15, fontWeight: '800', color: colors.faint, letterSpacing: 1 },
+  watermarkBrand: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.faint, letterSpacing: 1 },
 });

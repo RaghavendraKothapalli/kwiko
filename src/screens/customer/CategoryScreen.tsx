@@ -41,7 +41,7 @@ export default function CategoryScreen({ route, navigation }: any) {
     const { data, error } = await supabase
       .from('products')
       .select(
-        'id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg, shops!inner(name, is_approved)'
+        'id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg, duration_minutes, shops!inner(name, is_approved)'
       )
       .eq('category', category)
       .eq('shops.is_approved', true)
@@ -237,8 +237,8 @@ const s = StyleSheet.create({
   // One chevron asset, flipped, rather than shipping a second near-identical PNG.
   backIcon: { transform: [{ rotate: '180deg' }] },
   headerText: { flex: 1 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: colors.onDark },
-  headerMeta: { fontSize: 11.5, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
+  headerTitle: { fontSize: 18, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
+  headerMeta: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
   headerArtWrap: {
     width: 42, height: 42, borderRadius: radius.md,
     backgroundColor: colors.onDarkSurface,
@@ -251,7 +251,7 @@ const s = StyleSheet.create({
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.onDarkBorder,
     paddingHorizontal: spacing.lg, height: 44, marginTop: spacing.lg,
   },
-  searchInput: { flex: 1, color: colors.onDark, fontSize: 13.5, fontWeight: '600', paddingVertical: 0 },
+  searchInput: { flex: 1, color: colors.onDark, fontSize: 13.5, fontFamily: 'Figtree-SemiBold', paddingVertical: 0 },
 
   filterWrap: { borderBottomWidth: 1, borderBottomColor: colors.line },
   filters: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
@@ -278,7 +278,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   cartBarText: { flex: 1 },
-  cartBarCount: { fontSize: 11, fontWeight: '700', color: colors.onAccent },
-  cartBarTotal: { fontSize: 15, fontWeight: '800', color: colors.onAccent, marginTop: 1 },
-  cartBarCta: { fontSize: 13, fontWeight: '800', color: colors.onAccent },
+  cartBarCount: { fontSize: 11, fontFamily: 'Figtree-Bold', color: colors.onAccent },
+  cartBarTotal: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent, marginTop: 1 },
+  cartBarCta: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
 });

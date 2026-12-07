@@ -43,7 +43,7 @@ export default function ShopCatalogueScreen({ route, navigation }: any) {
         // category browse screen deliberately lists them, and its cards link
         // here — filtering them out made that tap land on a catalogue where
         // the item the customer just tapped was nowhere to be seen.
-        .select('id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg')
+        .select('id, shop_id, name, description, price, mrp, unit, image_url, is_available, category, is_veg, duration_minutes')
         .eq('shop_id', shopId)
         .order('is_available', { ascending: false, nullsFirst: false })
         .order('name'),
@@ -230,15 +230,15 @@ const s = StyleSheet.create({
   // One chevron asset, flipped, rather than shipping a second near-identical PNG.
   backIcon: { transform: [{ rotate: '180deg' }] },
   headerText: { flex: 1 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: colors.onDark },
-  headerMeta: { fontSize: 11.5, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
+  headerTitle: { fontSize: 18, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
+  headerMeta: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
   offerChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: colors.yellow, borderRadius: radius.pill,
     paddingHorizontal: 9, paddingVertical: 5,
   },
-  offerChipText: { fontSize: 11, fontWeight: '800', color: colors.onAccent },
-  tagline: { fontSize: 12, fontWeight: '600', color: colors.onDarkMuted, marginTop: spacing.md, lineHeight: 17 },
+  offerChipText: { fontSize: 11, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
+  tagline: { fontSize: 12, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: spacing.md, lineHeight: 17 },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
@@ -246,7 +246,7 @@ const s = StyleSheet.create({
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.onDarkBorder,
     paddingHorizontal: spacing.lg, height: 44, marginTop: spacing.lg,
   },
-  searchInput: { flex: 1, color: colors.onDark, fontSize: 13.5, fontWeight: '600', paddingVertical: 0 },
+  searchInput: { flex: 1, color: colors.onDark, fontSize: 13.5, fontFamily: 'Figtree-SemiBold', paddingVertical: 0 },
 
   catWrap: { borderBottomWidth: 1, borderBottomColor: colors.line },
   catRow: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
@@ -272,7 +272,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   cartBarText: { flex: 1 },
-  cartBarCount: { fontSize: 11, fontWeight: '700', color: colors.onAccent },
-  cartBarTotal: { fontSize: 15, fontWeight: '800', color: colors.onAccent, marginTop: 1 },
-  cartBarCta: { fontSize: 13, fontWeight: '800', color: colors.onAccent },
+  cartBarCount: { fontSize: 11, fontFamily: 'Figtree-Bold', color: colors.onAccent },
+  cartBarTotal: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent, marginTop: 1 },
+  cartBarCta: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
 });

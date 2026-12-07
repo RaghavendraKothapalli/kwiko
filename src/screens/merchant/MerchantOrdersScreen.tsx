@@ -52,6 +52,10 @@ export default function MerchantOrdersScreen({ navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // "We could not check" is a different fact from "there is nothing", and
+  // on this screen confusing the two tells a shop with a queue of orders
+  // that it has none. Same flag ShopListScreen and MerchantCatalogue keep.
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     // One query for every bucket, filtered client-side. A single shop's
@@ -65,9 +69,15 @@ export default function MerchantOrdersScreen({ navigation }: any) {
       .limit(120);
 
     if (error) {
+      // Returning here used to leave `orders` at [] and the list rendered the
+      // "no new orders" empty state — so a shop with a queue waiting, on one
+      // blink of 4G, was told it had nothing to cook. "We could not check" and
+      // "there is nothing" are opposite facts and must not share a screen.
       console.error('[MerchantOrders] load failed:', error.message);
+      setFailed(true);
       return;
     }
+    setFailed(false);
     setOrders((data ?? []) as MerchantOrder[]);
   }, [shopId]);
 
@@ -182,7 +192,19 @@ export default function MerchantOrdersScreen({ navigation }: any) {
             }}
           />
         }
-        ListEmptyComponent={<EmptyState icon="navOrders" title={empty.title} subtitle={empty.sub} />}
+        ListEmptyComponent={
+          failed ? (
+            <EmptyState
+              icon="alert"
+              title={t('loadFailed')}
+              subtitle={t('mOrdersLoadFailedSub')}
+              actionLabel={t('retry')}
+              onAction={load}
+            />
+          ) : (
+            <EmptyState icon="navOrders" title={empty.title} subtitle={empty.sub} />
+          )
+        }
         renderItem={({ item }) => {
           const items = item.order_items ?? [];
           const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
@@ -256,12 +278,12 @@ const s = StyleSheet.create({
   card: { gap: spacing.md },
   cardTop: { gap: 7 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  orderId: { fontSize: 14, fontWeight: '800', color: colors.ink, letterSpacing: 0.3 },
-  preview: { ...typo.small, color: colors.body, fontWeight: '500', lineHeight: 17 },
+  orderId: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink, letterSpacing: 0.3 },
+  preview: { ...typo.small, color: colors.body, fontFamily: 'Figtree-Medium', lineHeight: 17 },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
   metaLeft: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  metaText: { fontSize: 11.5, fontWeight: '600', color: colors.faint },
-  total: { fontSize: 16, fontWeight: '800', color: colors.ink },
+  metaText: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.faint },
+  total: { fontSize: 16, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
 
   actions: { flexDirection: 'row', gap: spacing.sm },
   btn: {
@@ -269,8 +291,8 @@ const s = StyleSheet.create({
     paddingVertical: 12, borderRadius: radius.md,
   },
   advanceBtn: { backgroundColor: colors.greenFill, borderWidth: 1, borderColor: colors.green900 },
-  advanceText: { fontSize: 13, fontWeight: '800', color: colors.onDark },
+  advanceText: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
   rejectBtn: { backgroundColor: colors.dangerBg, borderWidth: 1, borderColor: colors.danger },
-  rejectText: { fontSize: 12.5, fontWeight: '800', color: colors.danger },
+  rejectText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.danger },
   busy: { opacity: 0.5 },
 });

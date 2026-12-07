@@ -35,6 +35,25 @@ export const ICONS = {
   flame: require('../../assets/icons/flame.png'),
   filters: require('../../assets/icons/filters.png'),
 
+  // Home services vertical. Blunter than the rest of the set on purpose —
+  // these carry the category chips and the vertical switcher, where they are
+  // drawn at 16–20px and anything finer turns to mush.
+  broom: require('../../assets/icons/broom.png'),
+  bucket: require('../../assets/icons/bucket.png'),
+  shower: require('../../assets/icons/shower.png'),
+  pan: require('../../assets/icons/pan.png'),
+  sofa: require('../../assets/icons/sofa.png'),
+  shoe: require('../../assets/icons/shoe.png'),
+  iron: require('../../assets/icons/iron.png'),
+  tap: require('../../assets/icons/tap.png'),
+  plug: require('../../assets/icons/plug.png'),
+  washer: require('../../assets/icons/washer.png'),
+  roller: require('../../assets/icons/roller.png'),
+  bug: require('../../assets/icons/bug.png'),
+  hammer: require('../../assets/icons/hammer.png'),
+  tank: require('../../assets/icons/tank.png'),
+  car: require('../../assets/icons/car.png'),
+
   // Bottom nav
   navHome: require('../../assets/icons/navhome.png'),
   navGrid: require('../../assets/icons/navgrid.png'),

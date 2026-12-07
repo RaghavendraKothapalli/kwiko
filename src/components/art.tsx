@@ -38,9 +38,46 @@ export const CATEGORY_ART = {
   bakery: require('../../assets/art/cat-bakery.png'),
   drinks: require('../../assets/art/cat-drinks.png'),
   foodshops: require('../../assets/art/cat-foodshops.png'),
+
+  // Home services. These are the one group that is genuinely DRAWN rather
+  // than a gradient — a service has no product photo to fall back on and no
+  // packaging to recognise, so the tile has to do the explaining by itself.
+  // A real image_url on the product still draws over the top, same as
+  // everywhere else.
+  cleaning: require('../../assets/art/cat-cleaning.png'),
+  bathroom: require('../../assets/art/cat-bathroom.png'),
+  kitchen: require('../../assets/art/cat-kitchen.png'),
+  sofa: require('../../assets/art/cat-sofa.png'),
+  shoecare: require('../../assets/art/cat-shoecare.png'),
+  laundry: require('../../assets/art/cat-laundry.png'),
+  plumbing: require('../../assets/art/cat-plumbing.png'),
+  electrical: require('../../assets/art/cat-electrical.png'),
+  appliance: require('../../assets/art/cat-appliance.png'),
+  painting: require('../../assets/art/cat-painting.png'),
+  pest: require('../../assets/art/cat-pest.png'),
+  carpentry: require('../../assets/art/cat-carpentry.png'),
+  watertank: require('../../assets/art/cat-watertank.png'),
+  vehicle: require('../../assets/art/cat-vehicle.png'),
+  services: require('../../assets/art/cat-services.png'),
 } as const;
 
 export type CategoryArtKey = keyof typeof CATEGORY_ART;
+
+/**
+ * Whether this category has a DRAWN tile behind it.
+ *
+ * It matters because the tiles used to be bare gradients, so every surface
+ * that showed one also drew the category's outline icon on top to say what it
+ * was. Now that each tile carries its own illustration, that icon is a second
+ * subject competing with the first — a drawn tomato with a 46px outline
+ * tomato stamped over it. Callers ask this and skip the glyph when the art is
+ * already doing the explaining.
+ *
+ * Uncategorised products still fall through to the deterministic gradient
+ * tiles, which carry no subject — so those keep their glyph.
+ */
+export const hasCategoryArt = (category: string | null | undefined): boolean =>
+  !!category && category in CATEGORY_ART;
 
 export const BANNER_ART = {
   delivery: require('../../assets/art/banner-delivery.png'),
@@ -48,6 +85,7 @@ export const BANNER_ART = {
   fresh: require('../../assets/art/banner-fresh.png'),
   meat: require('../../assets/art/banner-meat.png'),
   food: require('../../assets/art/banner-food.png'),
+  services: require('../../assets/art/banner-services.png'),
 } as const;
 
 export const HERO_ART: ImageSourcePropType = require('../../assets/art/hero.png');

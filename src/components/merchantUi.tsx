@@ -109,14 +109,14 @@ const mh = StyleSheet.create({
   // sibling would win.
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   titleWrap: { flex: 1 },
-  eyebrow: { ...typo.tiny, fontSize: 9.5, color: colors.onDarkMuted },
-  title: { fontSize: 17, fontWeight: '800', color: colors.onDark, marginTop: 2 },
+  eyebrow: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.onDarkMuted },
+  title: { fontSize: 17, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, marginTop: 2 },
   langBtn: {
     height: 40, minWidth: 40, paddingHorizontal: 12, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.onDarkBorder,
     alignItems: 'center', justifyContent: 'center',
   },
-  langBtnText: { fontSize: 12.5, fontWeight: '800', color: colors.onDark },
+  langBtnText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
 });
 
 /* ------------------------------------------------------------------ */
@@ -166,8 +166,8 @@ const st = StyleSheet.create({
     width: 38, height: 38, borderRadius: radius.md,
     alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm,
   },
-  value: { fontSize: 17, fontWeight: '800', color: colors.ink },
-  label: { fontSize: 10.5, fontWeight: '600', color: colors.muted, marginTop: 2, lineHeight: 14 },
+  value: { fontSize: 17, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  label: { fontSize: 10.5, fontFamily: 'Figtree-SemiBold', color: colors.muted, marginTop: 2, lineHeight: 14 },
 });
 
 /* ------------------------------------------------------------------ */
@@ -213,8 +213,8 @@ const seg = StyleSheet.create({
   },
   item: { flex: 1, paddingVertical: 9, borderRadius: radius.sm + 2, alignItems: 'center' },
   itemActive: { backgroundColor: colors.surface, ...shadow.card },
-  text: { fontSize: 12, fontWeight: '700', color: colors.muted },
-  textActive: { color: colors.green900, fontWeight: '800' },
+  text: { fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.muted },
+  textActive: { color: colors.green900, fontFamily: 'Figtree-ExtraBold' },
 });
 
 /* ------------------------------------------------------------------ */
@@ -257,8 +257,8 @@ const chip = StyleSheet.create({
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
   },
   chipActive: { backgroundColor: colors.green900, borderColor: colors.green900 },
-  text: { fontSize: 12, fontWeight: '700', color: colors.body },
-  textActive: { color: colors.onAccent, fontWeight: '800' },
+  text: { fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.body },
+  textActive: { color: colors.onAccent, fontFamily: 'Figtree-ExtraBold' },
 });
 
 /* ------------------------------------------------------------------ */
@@ -329,6 +329,6 @@ export function DarkStat({ value, label }: { value: string; label: string }) {
 
 const ds = StyleSheet.create({
   wrap: { flex: 1 },
-  value: { fontSize: 20, fontWeight: '800', color: colors.onDark },
-  label: { fontSize: 11, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
+  value: { fontSize: 20, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
+  label: { fontSize: 11, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
 });

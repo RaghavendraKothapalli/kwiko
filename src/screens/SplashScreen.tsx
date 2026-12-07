@@ -20,6 +20,12 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
   const sweep = useRef(new Animated.Value(0)).current;  // loading bar
   const exit = useRef(new Animated.Value(1)).current;   // whole-curtain fade
 
+  // Held in a ref and refreshed on every render, so the effect below can call
+  // the CURRENT onDone without listing it as a dependency. See the note at the
+  // bottom of the effect for why that distinction matters here.
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+
   useEffect(() => {
     const run = Animated.sequence([
       Animated.parallel([
@@ -40,11 +46,19 @@ export default function SplashScreen({ onDone }: { onDone: () => void }) {
     ]);
 
     run.start(({ finished }) => {
-      if (finished) onDone();
+      if (finished) doneRef.current();
     });
 
     return () => run.stop();
-  }, [mark, word, sweep, exit, onDone]);
+    // `onDone` is deliberately NOT a dependency. App.tsx passes an inline
+    // arrow, so it is a new function on every App render — and App renders
+    // again when the update check settles and again when the fonts land. With
+    // onDone in this array the cleanup stopped the sequence and started it
+    // over each time, so the curtain sat there re-running its ~1.8s animation
+    // instead of lifting. The ref keeps the latest callback without making
+    // the effect depend on its identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mark, word, sweep, exit]);
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, s.root, { opacity: exit }]}>
@@ -112,11 +126,11 @@ const s = StyleSheet.create({
   logo: { width: 58, height: 58, borderRadius: 18 },
 
   wordmark: {
-    ...typo.display, fontSize: 38, color: colors.onDark,
+    ...typo.display, fontSize: 38, fontFamily: 'Figtree-Regular', color: colors.onDark,
     textAlign: 'center', letterSpacing: 0.5,
   },
   tagline: {
-    fontSize: 12.5, fontWeight: '700', color: colors.onDarkMuted,
+    fontSize: 12.5, fontFamily: 'Figtree-Bold', color: colors.onDarkMuted,
     textAlign: 'center', marginTop: 6, letterSpacing: 0.4,
   },
 

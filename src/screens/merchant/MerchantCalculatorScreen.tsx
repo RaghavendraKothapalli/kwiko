@@ -275,21 +275,21 @@ const s = StyleSheet.create({
   tapeCard: {},
   tapeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tapeTitle: { ...typo.h3, color: colors.ink },
-  clearText: { fontSize: 12, fontWeight: '700', color: colors.danger },
-  tapeEmpty: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: spacing.md },
+  clearText: { fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.danger },
+  tapeEmpty: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: spacing.md },
   tapeList: { marginTop: spacing.md },
   tapeRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
     paddingVertical: 7, minHeight: 40,
   },
-  tapeIndex: { ...typo.tiny, fontSize: 9.5, color: colors.faint, width: 16 },
+  tapeIndex: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.faint, width: 16 },
   tapeCalc: { flex: 1, ...typo.body, color: colors.body },
-  tapeAmount: { fontSize: 14, fontWeight: '800', color: colors.ink },
+  tapeAmount: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
 
   totalCard: {},
   totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   totalLabel: { ...typo.h3, color: colors.ink },
-  totalValue: { fontSize: 25, fontWeight: '800', color: colors.ink },
+  totalValue: { fontSize: 25, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
   splitRow: {
     flexDirection: 'row', alignItems: 'stretch',
     marginTop: spacing.lg, borderRadius: radius.md,
@@ -299,10 +299,10 @@ const s = StyleSheet.create({
   },
   splitCell: { flex: 1, paddingHorizontal: spacing.md, gap: 4 },
   splitDivider: { width: 1, backgroundColor: colors.line },
-  splitLabel: { ...typo.tiny, fontSize: 9, color: colors.muted },
-  splitMinus: { fontSize: 15, fontWeight: '800', color: colors.danger },
-  splitPayout: { fontSize: 15, fontWeight: '800', color: colors.green900 },
-  totalNote: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: spacing.md, lineHeight: 17 },
+  splitLabel: { ...typo.tiny, fontSize: 9, fontFamily: 'Figtree-Regular', color: colors.muted },
+  splitMinus: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.danger },
+  splitPayout: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
+  totalNote: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: spacing.md, lineHeight: 17 },
 
   padCard: { gap: spacing.sm },
   display: {
@@ -312,8 +312,8 @@ const s = StyleSheet.create({
     justifyContent: 'center', paddingHorizontal: spacing.lg,
     marginBottom: spacing.sm,
   },
-  displayText: { fontSize: 27, fontWeight: '800', color: colors.ink, textAlign: 'right' },
-  displayHint: { ...typo.small, color: colors.green900, fontWeight: '700', textAlign: 'right', marginTop: 2 },
+  displayText: { fontSize: 27, fontFamily: 'Figtree-ExtraBold', color: colors.ink, textAlign: 'right' },
+  displayHint: { ...typo.small, color: colors.green900, fontFamily: 'Figtree-Bold', textAlign: 'right', marginTop: 2 },
 
   padRow: { flexDirection: 'row', gap: spacing.sm },
   key: {
@@ -323,11 +323,11 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     flexDirection: 'row', gap: spacing.sm,
   },
-  keyText: { fontSize: 21, fontWeight: '800', color: colors.ink },
+  keyText: { fontSize: 21, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
   keyTimes: { flex: 0.6 },
-  keyTimesText: { fontSize: 21, fontWeight: '800', color: colors.body },
+  keyTimesText: { fontSize: 21, fontFamily: 'Figtree-ExtraBold', color: colors.body },
   keyAdd: { backgroundColor: colors.yellow, borderColor: colors.yellow },
-  keyAddText: { fontSize: 14, fontWeight: '800', color: colors.onAccent },
+  keyAddText: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
   // A disabled key states itself rather than fading out — a half-transparent
   // key on a dark pad is unreadable, which is the one state that has to
   // explain why nothing happened.

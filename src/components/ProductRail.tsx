@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { colors, radius, spacing, type as typo } from '../lib/theme';
+import { useDisplay, fs } from '../lib/DisplayContext';
 import { Icon, IconName } from './Icon';
 import { Skeleton } from './ui';
 import { ProductCard, CARD_WIDTH } from './ProductCard';
@@ -42,6 +43,11 @@ export function ProductRail({
   onAction?: () => void;
   style?: any;
 }) {
+  // Hooks run before the early return — a conditional hook is the one thing
+  // React will not forgive, and this component returns null constantly.
+  const { scale } = useDisplay();
+  const s = stylesFor(scale);
+
   if (!loading && products.length === 0) return null;
 
   return (
@@ -105,7 +111,10 @@ export function ProductRail({
   );
 }
 
-const s = StyleSheet.create({
+// Scales with the customer's catalogue text setting, same as the cards the
+// rail is holding — a rail whose heading stayed put while its contents grew
+// would look like a bug rather than a setting.
+const makeStyles = (z: number) => StyleSheet.create({
   head: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
     marginHorizontal: spacing.lg, marginBottom: spacing.md,
@@ -117,11 +126,24 @@ const s = StyleSheet.create({
   },
   iconWellAccent: { backgroundColor: colors.surfaceAlt },
   headText: { flex: 1 },
-  title: { ...typo.h3, color: colors.ink },
-  sub: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: 2 },
-  action: { color: colors.green900, fontWeight: '700', fontSize: 12.5 },
+  title: { ...typo.h3, fontSize: fs(typo.h3.fontSize, z), color: colors.ink },
+  sub: {
+    ...typo.small, fontSize: fs(typo.small.fontSize, z),
+    color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: 2,
+  },
+  action: { color: colors.green900, fontFamily: 'Figtree-Bold', fontSize: fs(13, z) },
 
   rail: { gap: spacing.md, paddingHorizontal: spacing.lg },
   skeletonRow: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
   skeletonCard: { width: CARD_WIDTH, gap: spacing.sm },
 });
+
+const sheetCache = new Map<number, ReturnType<typeof makeStyles>>();
+const stylesFor = (z: number) => {
+  let sheet = sheetCache.get(z);
+  if (!sheet) {
+    sheet = makeStyles(z);
+    sheetCache.set(z, sheet);
+  }
+  return sheet;
+};

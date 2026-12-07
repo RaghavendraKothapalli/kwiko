@@ -265,14 +265,14 @@ const s = StyleSheet.create({
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { ...typo.h3, color: colors.ink, flexShrink: 1 },
   address: { ...typo.body, color: colors.body, lineHeight: 19 },
-  landmark: { ...typo.small, color: colors.muted, fontWeight: '500' },
+  landmark: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium' },
 
   pinBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 3,
     backgroundColor: colors.green100, borderRadius: radius.sm,
     paddingHorizontal: 6, paddingVertical: 3,
   },
-  pinBadgeText: { fontSize: 9.5, fontWeight: '800', color: colors.green900 },
+  pinBadgeText: { fontSize: 9.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
 
   // The three actions were 17dp-tall text rows with no padding — legible, but
   // barely hittable, and one of them deletes an address. The padding IS the
@@ -291,7 +291,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 5,
     minHeight: 42, paddingHorizontal: spacing.sm, paddingVertical: spacing.md - 1,
   },
-  actionText: { fontSize: 11.5, fontWeight: '700', color: colors.green900 },
+  actionText: { fontSize: 11.5, fontFamily: 'Figtree-Bold', color: colors.green900 },
   actionDanger: { color: colors.danger },
 
   footer: {

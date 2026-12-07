@@ -401,14 +401,14 @@ const s = StyleSheet.create({
   },
   monthBtnOff: { backgroundColor: colors.disabledBg, borderColor: colors.disabledFg },
   monthText: { flex: 1, alignItems: 'center' },
-  monthName: { fontSize: 17, fontWeight: '800', color: colors.ink },
-  monthSub: { ...typo.small, color: colors.muted, fontWeight: '600', marginTop: 3 },
+  monthName: { fontSize: 17, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  monthSub: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-SemiBold', marginTop: 3 },
 
   gridCard: { paddingHorizontal: spacing.md },
   weekRow: { flexDirection: 'row', marginBottom: spacing.sm },
   weekLabel: {
     flex: 1, textAlign: 'center',
-    ...typo.tiny, fontSize: 9.5, color: colors.muted,
+    ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.muted,
   },
   gridLoading: { height: 220, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -425,10 +425,10 @@ const s = StyleSheet.create({
   // of thirty identical boxes. yellowDeep is the same gold, one step down.
   cellToday: { borderColor: colors.yellowDeep },
   cellSelected: { borderColor: colors.green900, borderWidth: 2 },
-  cellDay: { fontSize: 12.5, fontWeight: '700', color: colors.ink },
+  cellDay: { fontSize: 12.5, fontFamily: 'Figtree-Bold', color: colors.ink },
   // A day with no trade should recede rather than compete with the days that
   // had some — that difference is the whole reason the grid exists.
-  cellDayQuiet: { color: colors.faint, fontWeight: '600' },
+  cellDayQuiet: { color: colors.faint, fontFamily: 'Figtree-SemiBold' },
 
   legend: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
@@ -436,7 +436,7 @@ const s = StyleSheet.create({
   },
   legendSwatch: { width: 15, height: 15, borderRadius: 4 },
   legendSwatchEmpty: { borderWidth: 1, borderColor: colors.line },
-  legendText: { ...typo.tiny, fontSize: 9, color: colors.muted, marginHorizontal: 4 },
+  legendText: { ...typo.tiny, fontSize: 9, fontFamily: 'Figtree-Regular', color: colors.muted, marginHorizontal: 4 },
 
   dayCard: {},
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -446,19 +446,19 @@ const s = StyleSheet.create({
   },
   dayHeadText: { flex: 1 },
   dayTitle: { ...typo.h3, color: colors.ink },
-  daySub: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: 2 },
+  daySub: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: 2 },
   dayDivider: { marginVertical: spacing.md },
-  dayEmpty: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: spacing.md },
+  dayEmpty: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: spacing.md },
 
   orderList: { marginTop: spacing.md, gap: 2 },
   orderRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
     minHeight: 44, paddingVertical: 6,
   },
-  orderTime: { ...typo.small, color: colors.muted, fontWeight: '600', width: 62 },
+  orderTime: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-SemiBold', width: 62 },
   orderMid: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  orderStatus: { flexShrink: 1, ...typo.small, color: colors.body, fontWeight: '700' },
+  orderStatus: { flexShrink: 1, ...typo.small, color: colors.body, fontFamily: 'Figtree-Bold' },
   orderStatusOff: { color: colors.faint, textDecorationLine: 'line-through' },
-  orderAmount: { fontSize: 13, fontWeight: '800', color: colors.ink },
-  orderAmountOff: { color: colors.faint, textDecorationLine: 'line-through', fontWeight: '700' },
+  orderAmount: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  orderAmountOff: { color: colors.faint, textDecorationLine: 'line-through', fontFamily: 'Figtree-Bold' },
 });

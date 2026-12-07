@@ -16,6 +16,11 @@ export interface Shop {
   // Per shop rather than one app-wide constant: a fish market that cleans to
   // order is genuinely slower than a kirana handing over a packet.
   delivery_minutes?: number | null;
+  // Services only: how many jobs this provider can run in one three-hour
+  // window. The one inventory a service business actually has is a person's
+  // time, and this is the number that says how much of it there is. See
+  // 009_slots.sql for why it is per shop and not one constant for the town.
+  slot_capacity?: number | null;
   // Denormalised from reviews by a trigger (see 003_catalog.sql), so a shop
   // list does not have to aggregate reviews on every read.
   avg_rating?: number | null;
@@ -66,6 +71,21 @@ export interface Product {
   // before the catalogue migration.
   category?: string | null;
   is_veg?: boolean;
+  // --- Optional merchandising signals ---------------------------------
+  // Both are OPTIONAL and both distinguish "not tracked" (undefined/null)
+  // from "zero". A card renders a scarcity or crowd line only when the
+  // number is actually there, so a shop that tracks neither shows neither
+  // rather than showing an invented one. Nothing populates these yet — the
+  // card is wired for them so the day the catalogue starts returning them,
+  // no UI work is needed.
+  /** Units left on the shelf, when the shop counts stock. */
+  stock_count?: number | null;
+  /** Units moved in the last seven days. */
+  sold_last_week?: number | null;
+  /** How long the job takes, for a service. Null on everything you can put in
+   *  a bag — a packet of rice does not have a duration. Added by
+   *  supabase/007_services.sql. */
+  duration_minutes?: number | null;
   // Present only on cross-shop queries (home rails, category browse, search),
   // where a card has to say which shop it came from. PostgREST returns a
   // to-one relation as either an object or a one-element array.

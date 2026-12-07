@@ -373,11 +373,11 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6,
     marginTop: -spacing.sm, paddingHorizontal: spacing.xs,
   },
-  pinText: { flex: 1, fontSize: 11, fontWeight: '700', color: colors.muted },
-  pinClear: { fontSize: 11, fontWeight: '800', color: colors.danger },
+  pinText: { flex: 1, fontSize: 11, fontFamily: 'Figtree-Bold', color: colors.muted },
+  pinClear: { fontSize: 11, fontFamily: 'Figtree-ExtraBold', color: colors.danger },
 
   card: { gap: 0 },
-  fieldLabel: { ...typo.tiny, fontSize: 10, color: colors.muted, marginBottom: spacing.sm },
+  fieldLabel: { ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Regular', color: colors.muted, marginBottom: spacing.sm },
   presets: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
   preset: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -387,14 +387,14 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   presetActive: { backgroundColor: colors.green900, borderColor: colors.green900 },
-  presetText: { fontSize: 12, fontWeight: '700', color: colors.body },
+  presetText: { fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.body },
   presetTextActive: { color: colors.onAccent },
   field: { marginTop: spacing.lg },
 
   defaultCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   defaultText: { flex: 1 },
   defaultTitle: { ...typo.bodyStrong, color: colors.ink },
-  defaultSub: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  defaultSub: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
 
   saveBtn: { marginTop: spacing.sm },
 });

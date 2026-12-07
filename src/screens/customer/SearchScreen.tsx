@@ -256,7 +256,7 @@ const s = StyleSheet.create({
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
   },
-  eyebrow: { ...typo.tiny, fontSize: 9.5, color: colors.onDarkMuted, marginBottom: spacing.md },
+  eyebrow: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.onDarkMuted, marginBottom: spacing.md },
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
     backgroundColor: colors.onDarkSurface,
@@ -264,7 +264,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: colors.onDarkBorder,
     paddingHorizontal: spacing.lg, height: 46,
   },
-  searchInput: { flex: 1, color: colors.onDark, fontSize: 14, fontWeight: '600', paddingVertical: 0 },
+  searchInput: { flex: 1, color: colors.onDark, fontSize: 14, fontFamily: 'Figtree-SemiBold', paddingVertical: 0 },
 
   scroll: { paddingBottom: layout.tabBarSpace },
   // The skeleton and empty states replace the ScrollView entirely, so they
@@ -272,7 +272,7 @@ const s = StyleSheet.create({
   // stranded behind it with nothing to scroll.
   tabPad: { paddingBottom: layout.tabBarSpace },
   sectionTitle: {
-    ...typo.tiny, fontSize: 10, color: colors.muted,
+    ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Regular', color: colors.muted,
     marginHorizontal: spacing.lg, marginTop: spacing.xxl, marginBottom: spacing.md,
   },
   group: { paddingHorizontal: spacing.lg, gap: spacing.md },
@@ -288,6 +288,6 @@ const s = StyleSheet.create({
   },
   rowInfo: { flex: 1, gap: 2 },
   rowTitle: { ...typo.bodyStrong, color: colors.ink },
-  rowSub: { ...typo.small, color: colors.muted, fontWeight: '500' },
+  rowSub: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium' },
   priceRow: { marginTop: 4 },
 });

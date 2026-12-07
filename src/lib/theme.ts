@@ -114,6 +114,31 @@ export const colors = {
   // Scrim laid over artwork so white text stays readable on any image.
   scrim: 'rgba(8,11,9,0.58)',
 
+  // --- Merchandising ---------------------------------------------------
+  // A saving stated as a percentage off MRP. Green rather than the blue the
+  // big apps use: on a green-and-gold brand a blue savings line reads as a
+  // borrowed component, and green already means "good for you" everywhere
+  // else in this app.
+  savings: '#4FD18B',
+  /** The ground behind a price when the discount is steep enough to shout
+   *  about. Gold on near-black at 11:1 — it is the loudest thing on a product
+   *  card, which is the entire point, so it is spent on roughly one card in a
+   *  grid rather than on all of them. */
+  priceHotBg: '#E9BC55',
+  priceHotFg: '#1A1206',
+  /** "6k+ sold last week", "4 left" — social proof and scarcity. Warm, and
+   *  deliberately not the brand green, so a shopper's eye can tell a saving
+   *  from a crowd signal without reading either. */
+  proof: '#E7C98A',
+  scarce: '#FFC07A',
+  scarceBg: '#3A2A16',
+
+  // An order that has slipped its promise. Its own band across the top of
+  // tracking — amber rather than red, because late is not broken, and a red
+  // bar over a delivery that is still coming reads as a cancellation.
+  lateBg: '#4A3212',
+  lateFg: '#FFD089',
+
   // On-dark
   onDark: '#FFFFFF',
   // 0.80, not 0.66: `headerBg` is three times brighter than the band this was
@@ -180,15 +205,46 @@ export const radius = {
   pill: 999,
 } as const;
 
+// The five faces, by the job they do rather than by their numeric weight.
+// New code reaches for these; the ~270 styles that pre-date the typeface
+// carry the same family strings inline, which is the same thing said twice
+// rather than two different things.
+//
+// There is no `fontWeight` anywhere in this app on purpose. React Native
+// does not synthesise weights for a custom family on Android: `Figtree` at
+// weight '800' renders Regular, silently, and only on Android — the kind of
+// bug that survives a simulator and ships. The weight IS the file.
+export const fonts = {
+  regular: 'Figtree-Regular',
+  medium: 'Figtree-Medium',
+  semibold: 'Figtree-SemiBold',
+  bold: 'Figtree-Bold',
+  extrabold: 'Figtree-ExtraBold',
+} as const;
+
+// The scale sits one notch above where it started. The first pass was set
+// while reading the app on a desktop simulator at 2x, where 12.5px body copy
+// looks considered; on a real phone held at arm's length behind a shop
+// counter it reads as fine print, and a customer skimming a grid of onions
+// and biscuits is not going to squint. Every number here went up by roughly
+// one step, which is a scale change rather than forty separate tweaks — the
+// whole app moves together and the proportions between the steps survive.
 export const type = {
-  display: { fontSize: 34, fontWeight: '800' as const, letterSpacing: 0.2 },
-  h1: { fontSize: 22, fontWeight: '800' as const },
-  h2: { fontSize: 17, fontWeight: '800' as const },
-  h3: { fontSize: 15.5, fontWeight: '700' as const },
-  body: { fontSize: 14, fontWeight: '500' as const },
-  bodyStrong: { fontSize: 14, fontWeight: '700' as const },
-  small: { fontSize: 12.5, fontWeight: '600' as const },
-  tiny: { fontSize: 10.5, fontWeight: '700' as const, letterSpacing: 0.6 },
+  // Tracking goes NEGATIVE as size goes up. Figtree is geometric with a tall
+  // x-height, and at 22px and above the default spacing reads loose and
+  // cheap — the letters stop forming a word and start forming a row. Every
+  // typeface wants this; it is the single change that makes headings look
+  // set rather than typed.
+  display: { fontSize: 34, fontFamily: 'Figtree-ExtraBold' as const, letterSpacing: -0.8 },
+  /** The one number a customer actually reads on a tracking screen. */
+  hero: { fontSize: 26, fontFamily: 'Figtree-ExtraBold' as const, letterSpacing: -0.5 },
+  h1: { fontSize: 23, fontFamily: 'Figtree-ExtraBold' as const, letterSpacing: -0.4 },
+  h2: { fontSize: 18.5, fontFamily: 'Figtree-ExtraBold' as const, letterSpacing: -0.25 },
+  h3: { fontSize: 16.5, fontFamily: 'Figtree-Bold' as const, letterSpacing: -0.15 },
+  body: { fontSize: 14.5, fontFamily: 'Figtree-Medium' as const },
+  bodyStrong: { fontSize: 14.5, fontFamily: 'Figtree-Bold' as const },
+  small: { fontSize: 13, fontFamily: 'Figtree-SemiBold' as const },
+  tiny: { fontSize: 11, fontFamily: 'Figtree-Bold' as const, letterSpacing: 0.5 },
 } as const;
 
 export const shadow = {

@@ -177,8 +177,8 @@ const s = StyleSheet.create({
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
   },
-  eyebrow: { ...typo.tiny, fontSize: 9.5, color: colors.onDarkMuted },
-  headerTitle: { fontSize: 19, fontWeight: '800', color: colors.onDark, marginTop: 2 },
+  eyebrow: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.onDarkMuted },
+  headerTitle: { fontSize: 19, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, marginTop: 2 },
 
   content: {
     padding: spacing.lg, gap: spacing.md, flexGrow: 1,
@@ -197,16 +197,16 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   info: { flex: 1 },
-  shopName: { fontSize: 14.5, fontWeight: '800', color: colors.ink },
-  date: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  shopName: { fontSize: 14.5, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  date: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
   pillRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   right: { alignItems: 'flex-end', gap: spacing.sm },
-  total: { fontSize: 15, fontWeight: '800', color: colors.ink },
+  total: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
 
   rateRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     borderTopWidth: 1, borderTopColor: colors.line,
     paddingVertical: spacing.md, paddingHorizontal: spacing.lg,
   },
-  rateText: { flex: 1, fontSize: 12.5, fontWeight: '800', color: colors.green900 },
+  rateText: { flex: 1, fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
 });

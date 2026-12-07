@@ -348,7 +348,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.onDarkSurface, borderRadius: radius.md + 1,
     paddingHorizontal: 13, paddingVertical: 11, marginTop: spacing.md,
   },
-  searchInput: { flex: 1, fontSize: 13, color: colors.onDark, padding: 0 },
+  searchInput: { flex: 1, fontSize: 13, fontFamily: 'Figtree-Regular', color: colors.onDark, padding: 0 },
 
   chipWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
@@ -369,14 +369,14 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   info: { flex: 1 },
-  name: { fontSize: 14, fontWeight: '700', color: colors.ink },
-  desc: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  name: { fontSize: 14, fontFamily: 'Figtree-Bold', color: colors.ink },
+  desc: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5, flexWrap: 'wrap' },
-  price: { fontSize: 14, fontWeight: '800', color: colors.ink },
-  mrp: { fontSize: 12, fontWeight: '600', color: colors.faint, textDecorationLine: 'line-through' },
+  price: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  mrp: { fontSize: 12, fontFamily: 'Figtree-SemiBold', color: colors.faint, textDecorationLine: 'line-through' },
   offerBadge: { backgroundColor: colors.green100, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
-  offerText: { fontSize: 10, fontWeight: '800', color: colors.green900 },
-  unit: { fontSize: 11.5, fontWeight: '600', color: colors.muted },
+  offerText: { fontSize: 10, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
+  unit: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.muted },
 
   tagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' },
   tag: {
@@ -391,9 +391,9 @@ const s = StyleSheet.create({
     marginHorizontal: spacing.lg, marginTop: spacing.md,
     paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
   },
-  errorText: { flex: 1, fontSize: 12, fontWeight: '700', color: colors.warn },
-  errorAction: { fontSize: 12, fontWeight: '800', color: colors.warn, textDecorationLine: 'underline' },
-  tagText: { fontSize: 10, fontWeight: '700', color: colors.body },
+  errorText: { flex: 1, fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.warn },
+  errorAction: { fontSize: 12, fontFamily: 'Figtree-ExtraBold', color: colors.warn, textDecorationLine: 'underline' },
+  tagText: { fontSize: 10, fontFamily: 'Figtree-Bold', color: colors.body },
   tagTextWarn: { color: colors.warn },
 
   stockRow: {
@@ -401,7 +401,7 @@ const s = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: colors.line,
     paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
   },
-  stockLabel: { fontSize: 12.5, fontWeight: '800', color: colors.green900 },
+  stockLabel: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
   stockLabelOff: { color: colors.danger },
 
   bar: {
@@ -412,5 +412,5 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     backgroundColor: colors.yellow, borderRadius: radius.md, paddingVertical: 14,
   },
-  addText: { fontSize: 14.5, fontWeight: '800', color: colors.onAccent },
+  addText: { fontSize: 14.5, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
 });

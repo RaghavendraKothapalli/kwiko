@@ -19,6 +19,10 @@ interface DetailOrder {
   commission_amount: number;
   commission_rate_snapshot: number;
   total_amount: number;
+  /** The customer's gratuity. Never part of total_amount and never
+   *  commissionable (see 005_tracking.sql) — but it IS cash the merchant or
+   *  the partner physically collects, so the "customer pays" line adds it. */
+  tip_amount: number;
   created_at: string;
   notes: string | null;
   // Snapshotted onto the order at checkout, for the same reason the product
@@ -103,7 +107,7 @@ export default function MerchantOrderDetailScreen({ route, navigation }: any) {
     const [orderRes, itemRes] = await Promise.all([
       supabase
         .from('orders')
-        .select('id, status, goods_total, delivery_fee, commission_amount, commission_rate_snapshot, total_amount, created_at, notes, delivery_lat, delivery_lng, customers(full_name, phone), addresses(full_address, landmark, lat, lng)')
+        .select('id, status, goods_total, delivery_fee, commission_amount, commission_rate_snapshot, total_amount, tip_amount, created_at, notes, delivery_lat, delivery_lng, customers(full_name, phone), addresses(full_address, landmark, lat, lng)')
         .eq('id', orderId)
         .maybeSingle(),
       supabase
@@ -382,7 +386,21 @@ export default function MerchantOrderDetailScreen({ route, navigation }: any) {
           <DetailRow label={t('mYourPayout')} value={money(payout)} strong />
           <Divider />
           <DetailRow label={t('mDeliveryFeeNote')} value={money(order.delivery_fee)} labelStyle={s.muted} valueStyle={s.muted} />
-          <DetailRow label={t('mCustomerPays')} value={money(order.total_amount)} labelStyle={s.muted} valueStyle={s.muted} />
+          {/* total_amount ALONE was wrong here. A customer who adds a tip is
+              told to hand over total + tip in cash on delivery, and the person
+              actually taking that cash was being shown the figure without it —
+              ₹520 on this screen against ₹540 in the customer's hand. The tip
+              is not the shop's money, so it gets its own line rather than
+              being folded silently into the total. */}
+          {Number(order.tip_amount ?? 0) > 0 ? (
+            <DetailRow label={t('mTipLine')} value={money(Number(order.tip_amount))} labelStyle={s.muted} valueStyle={s.muted} />
+          ) : null}
+          <DetailRow
+            label={t('mCustomerPays')}
+            value={money(Number(order.total_amount) + Number(order.tip_amount ?? 0))}
+            labelStyle={s.muted}
+            valueStyle={s.muted}
+          />
 
           <View style={s.noteBox}>
             <Icon name="info" size={17} color={colors.muted} />
@@ -427,11 +445,11 @@ const s = StyleSheet.create({
 
   heroCard: { gap: spacing.sm },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
-  heroId: { fontSize: 15, fontWeight: '800', color: colors.ink, letterSpacing: 0.3 },
-  heroDate: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  heroId: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.ink, letterSpacing: 0.3 },
+  heroDate: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
   heroPayout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroPayoutLabel: { ...typo.small, color: colors.muted, fontWeight: '600' },
-  heroPayoutValue: { fontSize: 26, fontWeight: '800', color: colors.green900, marginTop: 2 },
+  heroPayoutLabel: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-SemiBold' },
+  heroPayoutValue: { fontSize: 26, fontFamily: 'Figtree-ExtraBold', color: colors.green900, marginTop: 2 },
   heroPayoutIcon: {
     width: 46, height: 46, borderRadius: radius.md, backgroundColor: colors.green100,
     alignItems: 'center', justifyContent: 'center',
@@ -446,27 +464,27 @@ const s = StyleSheet.create({
     backgroundColor: colors.yellow, borderRadius: radius.md,
     paddingVertical: 13,
   },
-  navText: { fontSize: 14, fontWeight: '800', color: colors.onAccent },
+  navText: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
   noPinRow: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: colors.surfaceAlt, borderRadius: radius.sm,
     paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
   },
-  noPinText: { flex: 1, fontSize: 11, fontWeight: '600', color: colors.muted, lineHeight: 15 },
+  noPinText: { flex: 1, fontSize: 11, fontFamily: 'Figtree-SemiBold', color: colors.muted, lineHeight: 15 },
   rowIcon: {
     width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.green100,
     alignItems: 'center', justifyContent: 'center',
   },
   rowText: { flex: 1 },
-  rowTitle: { fontSize: 14, fontWeight: '700', color: colors.ink },
-  rowSub: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
-  addressLine: { fontSize: 13.5, fontWeight: '600', color: colors.ink, lineHeight: 19 },
+  rowTitle: { fontSize: 14, fontFamily: 'Figtree-Bold', color: colors.ink },
+  rowSub: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
+  addressLine: { fontSize: 13.5, fontFamily: 'Figtree-SemiBold', color: colors.ink, lineHeight: 19 },
   callBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: colors.greenFill, borderWidth: 1, borderColor: colors.green900, borderRadius: radius.pill,
     paddingHorizontal: 14, paddingVertical: 9,
   },
-  callText: { fontSize: 12.5, fontWeight: '800', color: colors.onDark },
+  callText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
 
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   itemDivider: { marginVertical: spacing.md },
@@ -474,20 +492,20 @@ const s = StyleSheet.create({
     minWidth: 28, height: 28, borderRadius: radius.sm, backgroundColor: colors.green100,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
   },
-  qtyText: { fontSize: 12.5, fontWeight: '800', color: colors.green900 },
+  qtyText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
   itemInfo: { flex: 1 },
-  itemName: { fontSize: 14, fontWeight: '700', color: colors.ink, lineHeight: 19 },
-  itemUnit: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
-  itemTotal: { fontSize: 14, fontWeight: '800', color: colors.ink },
+  itemName: { fontSize: 14, fontFamily: 'Figtree-Bold', color: colors.ink, lineHeight: 19 },
+  itemUnit: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
+  itemTotal: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
 
   negative: { color: colors.danger },
-  muted: { color: colors.muted, fontSize: 13 },
+  muted: { color: colors.muted, fontSize: 13, fontFamily: 'Figtree-Regular' },
   noteBox: {
     flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm,
     backgroundColor: colors.surfaceAlt, borderRadius: radius.md,
     padding: spacing.md, marginTop: spacing.md,
   },
-  noteText: { flex: 1, fontSize: 11.5, color: colors.muted, lineHeight: 16, fontWeight: '500' },
+  noteText: { flex: 1, fontSize: 11.5, color: colors.muted, lineHeight: 16, fontFamily: 'Figtree-Medium' },
 
   bar: {
     flexDirection: 'row', gap: spacing.sm,
@@ -499,8 +517,8 @@ const s = StyleSheet.create({
     paddingVertical: 14, borderRadius: radius.md,
   },
   advanceBtn: { backgroundColor: colors.greenFill, flex: 1.4, borderWidth: 1, borderColor: colors.green900 },
-  advanceText: { fontSize: 14, fontWeight: '800', color: colors.onDark },
+  advanceText: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
   rejectBtn: { backgroundColor: colors.dangerBg, borderWidth: 1, borderColor: colors.danger },
-  rejectText: { fontSize: 13, fontWeight: '800', color: colors.danger },
+  rejectText: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.danger },
   busy: { opacity: 0.5 },
 });

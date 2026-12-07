@@ -62,11 +62,22 @@ const translations = {
   // ---------- Home ----------
   brandEyebrow: { te: 'కొవ్వూరులో KWIKO', en: 'KWIKO IN KOVVUR' },
   deliveryTime: { te: '~20 నిమిషాల్లో డెలివరీ', en: 'Delivery in ~20 min' },
+  /** The same promise, sized for a product card. A card is 168dp wide and
+   *  already draws a clock beside this string, so the word "delivery" is
+   *  redundant there and the long form simply truncated. Both forms exist
+   *  because the header band has room to say it properly and the card does
+   *  not. */
+  deliveryTimeShort: { te: '~20 నిమిషాలు', en: '~20 min' },
   locationLabel: { te: 'ఇల్లు · కొవ్వూరు', en: 'Home · Kovvur' },
   searchPlaceholder: { te: 'పిండి, పాలు, కూరగాయలు వెతకండి', en: 'Search "atta, milk, vegetables"' },
   tabGroceries: { te: 'కిరాణా', en: 'Groceries' },
   tabFood: { te: 'ఆహారం', en: 'Food' },
   tabMedicine: { te: 'మందులు', en: 'Medicine' },
+  // The housekeeping vertical. "Home services" rather than "housekeeping" in
+  // English because the tab also carries plumbing, wiring and painting, and
+  // a plumber is not housekeeping. The Telugu is literally "house services",
+  // which covers the same ground without the domestic-staff connotation.
+  tabServices: { te: 'ఇంటి సేవలు', en: 'Home Services' },
   promoEyebrow: { te: 'కొవ్వూరులో ఇప్పుడు అందుబాటులో', en: 'NOW LIVE IN KOVVUR' },
   promoTitle: { te: 'మీ మొదటి ఆర్డర్‌పై ₹20 డెలివరీ మాత్రమే', en: 'Flat ₹20 delivery on your first order' },
   promoSub: { te: 'మీకిష్టమైన స్థానిక షాపుల నుండి తాజాగా', en: 'Fresh from your favourite local shops' },
@@ -117,6 +128,83 @@ const translations = {
   titleKitchens: { te: 'హోటళ్ళు & టిఫిన్ సెంటర్లు', en: 'Kitchens & Tiffin centres' },
   noKitchens: { te: 'ఇంకా హోటళ్ళు లేవు', en: 'No kitchens yet' },
   noKitchensSub: { te: 'కొవ్వూరులో త్వరలో చేరుతాయి', en: 'They will join in Kovvur soon' },
+
+  // ---------- Home services ----------
+  // Category tiles. Kept to one or two words each: these sit under a 60dp
+  // tile in a three-column grid, and a label that wraps to three lines
+  // breaks the row.
+  catCleaning:   { te: 'ఇల్లు క్లీనింగ్',     en: 'Home Cleaning' },
+  catBathroom:   { te: 'బాత్రూమ్',            en: 'Bathroom' },
+  catKitchen:    { te: 'వంటగది',              en: 'Kitchen' },
+  catSofa:       { te: 'సోఫా & కార్పెట్',      en: 'Sofa & Carpet' },
+  catShoeCare:   { te: 'షూ క్లీనింగ్',         en: 'Shoe Care' },
+  catLaundry:    { te: 'బట్టలు ఉతకడం',        en: 'Laundry & Ironing' },
+  catPlumbing:   { te: 'ప్లంబింగ్',            en: 'Plumbing' },
+  catElectrical: { te: 'ఎలక్ట్రికల్',          en: 'Electrical' },
+  catAppliance:  { te: 'ఉపకరణాల రిపేర్',      en: 'Appliance Repair' },
+  catPainting:   { te: 'పెయింటింగ్',           en: 'Painting' },
+  catCarpentry:  { te: 'వడ్రంగి పని',          en: 'Carpentry' },
+  catPest:       { te: 'పెస్ట్ కంట్రోల్',       en: 'Pest Control' },
+  catWaterTank:  { te: 'ట్యాంక్ క్లీనింగ్',     en: 'Water Tank' },
+  catVehicle:    { te: 'వాహనం వాష్',           en: 'Bike & Car Wash' },
+  catAllProviders: { te: 'అన్ని సేవలు', en: 'All Services' },
+
+  titleProviders: { te: 'కొవ్వూరులో ఇంటి సేవలు', en: 'Home services in Kovvur' },
+  noProviders: { te: 'సేవలు అందుబాటులో లేవు', en: 'No providers yet' },
+  noProvidersSub: {
+    te: 'కొవ్వూరులో త్వరలో చేరుతాయి',
+    en: 'They will join in Kovvur soon',
+  },
+
+  bannerServiceTitle: { te: 'ఇల్లు మెరిసిపోతుంది', en: 'A spotless home' },
+  bannerServiceSub: {
+    te: 'ట్రైన్ అయిన సిబ్బంది, మీరు చెప్పిన సమయానికి',
+    en: 'Trained staff, at the time you choose',
+  },
+  bannerShoeTitle: { te: 'షూలు కొత్తవిలా', en: 'Shoes like new' },
+  bannerShoeSub: {
+    te: 'ఇంటి దగ్గరే తీసుకెళ్ళి, శుభ్రం చేసి తిరిగి ఇస్తాం',
+    en: 'Picked up, cleaned and returned to your door',
+  },
+  bannerFixTitle: { te: 'పాడైతే బాగు చేస్తాం', en: 'We fix it' },
+  bannerFixSub: {
+    te: 'ప్లంబింగ్, వైరింగ్, ఉపకరణాలు — ఒక్క కాల్‌తో',
+    en: 'Plumbing, wiring and appliances — one booking',
+  },
+
+  // ---------- Booking ----------
+  /** The product card's action on a service. Not "ADD": you are not adding a
+   *  bathroom clean to a basket of onions, you are putting a person in your
+   *  house on a Tuesday. */
+  bookAction: { te: 'బుక్', en: 'BOOK' },
+  /** Duration, shown where a grocery card shows its delivery ETA. */
+  durationMins: { te: 'నిమిషాలు', en: 'mins' },
+  durationHours: { te: 'గంటలు', en: 'hrs' },
+  durationDay: { te: 'ఒక రోజు', en: 'Full day' },
+  durationNextDay: { te: 'మరుసటి రోజు', en: 'Next day' },
+
+  slotTitle: { te: 'ఎప్పుడు రావాలి?', en: 'When should we come?' },
+  slotSub: {
+    te: 'మీరు ఇంట్లో ఉండే సమయాన్ని ఎంచుకోండి',
+    en: 'Pick a time when someone will be home',
+  },
+  slotToday: { te: 'ఈరోజు', en: 'Today' },
+  slotTomorrow: { te: 'రేపు', en: 'Tomorrow' },
+  slotMorning: { te: 'ఉదయం', en: 'Morning' },
+  slotMidday: { te: 'మధ్యాహ్నం', en: 'Midday' },
+  slotAfternoon: { te: 'సాయంత్రం', en: 'Afternoon' },
+  slotEvening: { te: 'రాత్రి', en: 'Evening' },
+  slotFull: { te: 'నిండిపోయింది', en: 'Full' },
+  slotNeeded: { te: 'ముందుగా సమయం ఎంచుకోండి', en: 'Choose a time slot first' },
+  slotChosen: { te: 'రావాల్సిన సమయం', en: 'We will arrive' },
+
+  // Merchant-side, for a service provider filling in their catalogue.
+  mDuration: { te: 'ఎంత సమయం పడుతుంది?', en: 'How long does it take?' },
+  mDurationPlaceholder: { te: 'నిమిషాల్లో — ఉదా. 90', en: 'In minutes — e.g. 90' },
+  mDurationHint: {
+    te: 'కస్టమర్‌కు కార్డ్‌పై కనిపిస్తుంది. ఖాళీగా వదిలితే ఏమీ చూపించం.',
+    en: 'Shown to the customer on the card. Leave blank to show nothing.',
+  },
   bannerHotTitle: { te: 'వేడి వేడిగా', en: 'Hot from the kitchen' },
   bannerHotSub: { te: 'బిర్యానీ మధ్యాహ్నం నుండి', en: 'Biryani from noon' },
   bannerTiffinTitle: { te: 'ఉదయం 6 నుండి టిఫిన్లు', en: 'Tiffins from 6am' },
@@ -171,6 +259,7 @@ const translations = {
   mShopTypeGrocery: { te: 'కిరాణా షాప్', en: 'Grocery store' },
   mShopTypeMeat: { te: 'మాంసం & చేపల షాప్', en: 'Meat & fish shop' },
   mShopTypeFood: { te: 'హోటల్ / టిఫిన్ సెంటర్', en: 'Kitchen / tiffin centre' },
+  mShopTypeServices: { te: 'ఇంటి సేవలు', en: 'Home services' },
 
   // ---------- Merchant: catalogue fields ----------
   mCategory: { te: 'విభాగం', en: 'Category' },
@@ -369,6 +458,17 @@ const translations = {
   mNoMatch: { te: 'ఏదీ దొరకలేదు', en: 'Nothing matches' },
   mNoMatchSub: { te: 'వేరే పేరు లేదా ఫిల్టర్ ప్రయత్నించండి', en: 'Try a different name or filter' },
   mOff: { te: 'తగ్గింపు', en: 'OFF' },
+  // Scarcity and crowd lines on a product card. Both take the number as a
+  // prefix in English and as a prefix in Telugu too, so a single
+  // `${n} ${t(key)}` works in both without a per-language template.
+  mLeft: { te: 'మిగిలాయి', en: 'left' },
+  /** The live-order strip's button. Short on purpose — it shares a 60dp row
+   *  with a status, an item name and a progress track. */
+  liveView: { te: 'చూడండి', en: 'VIEW' },
+  /** The middle Account shortcut tile. One word, because three tiles share a
+   *  row and a wrapped label makes the set look broken. */
+  quickSupport: { te: 'సహాయం', en: 'Support' },
+  mSoldLastWeek: { te: 'గత వారం అమ్ముడయ్యాయి', en: 'sold last week' },
 
   // ---------- Merchant: product editor ----------
   mNewProduct: { te: 'కొత్త ఉత్పత్తి', en: 'New product' },
@@ -445,6 +545,57 @@ const translations = {
     en: 'Sign in to save your orders and addresses',
   },
   accountSignIn: { te: 'లాగిన్ అవ్వండి', en: 'Sign in' },
+  // ---------- Catalogue text size ----------
+  // ---------- Service slots & the provider's diary ----------
+  slotChecking: { te: 'ఖాళీ సమయాలు చూస్తున్నాం…', en: 'Checking what is free…' },
+  slotTooSoon: { te: 'చాలా దగ్గరగా ఉంది', en: 'Too soon' },
+  slotAllFull: {
+    te: 'ఈ వారం అన్ని సమయాలు నిండిపోయాయి. తర్వాత మళ్ళీ చూడండి.',
+    en: 'Every window this week is taken. Please try again in a day or two.',
+  },
+  slotRequired: { te: 'ముందుగా ఒక సమయం ఎంచుకోండి', en: 'Pick a time window first' },
+  slotGoneTitle: { te: 'ఆ సమయం ఇప్పుడు లేదు', en: 'That window is gone' },
+  slotGoneFull: {
+    te: 'ఈలోపు ఎవరో ఆ సమయం తీసుకున్నారు. వేరే సమయం ఎంచుకోండి.',
+    en: 'Somebody booked the last place in it while you were here. Please pick another.',
+  },
+  slotGoneSoon: {
+    te: 'ఆ సమయం ఇప్పటికే దగ్గరగా ఉంది. తర్వాతి సమయం ఎంచుకోండి.',
+    en: 'That window is now too close to arrange. Please pick a later one.',
+  },
+
+  mSlotCapacity: { te: 'ఒక సమయంలో ఎన్ని పనులు', en: 'Jobs per time window' },
+  mSlotCapacityHint: {
+    te: 'ఒక 3 గంటల సమయంలో మీరు ఎన్ని ఇళ్లకు వెళ్లగలరు. నిండాక ఆ సమయం కస్టమర్లకు కనిపించదు.',
+    en: 'How many homes you can reach in one 3-hour window. Once full, customers stop being offered it.',
+  },
+  mSlotCapacityInvalid: { te: '1 నుండి 50 మధ్య ఉండాలి', en: 'Must be between 1 and 50' },
+
+  mScheduleTitle: { te: 'నా షెడ్యూల్', en: 'My schedule' },
+  mScheduleLink: { te: 'నా షెడ్యూల్', en: 'My schedule' },
+  mScheduleLinkSub: { te: 'రాబోయే బుకింగ్‌లు సమయాల వారీగా', en: 'Upcoming bookings, by time window' },
+  mScheduleSlotFree: { te: 'ఖాళీ', en: 'Free' },
+  mScheduleJob: { te: 'బుకింగ్', en: 'Booking' },
+  mScheduleCustomer: { te: 'కస్టమర్', en: 'Customer' },
+  mCancelled: { te: 'రద్దయింది', en: 'Cancelled' },
+
+  mTipLine: { te: 'కస్టమర్ టిప్', en: 'Customer tip' },
+  mOrdersLoadFailedSub: {
+    te: 'ఆర్డర్లు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+    en: 'Could not reach the server. Check your connection and try again.',
+  },
+  menuTextSize: { te: 'అక్షరాల పరిమాణం', en: 'Text size' },
+  menuTextSizeHint: {
+    te: 'వస్తువుల పేర్లు, ధరలు పెద్దవి చేయండి',
+    en: 'Makes product names and prices bigger',
+  },
+  textSizeSmaller: { te: 'చిన్నది చేయండి', en: 'Smaller text' },
+  textSizeBigger: { te: 'పెద్దది చేయండి', en: 'Bigger text' },
+  textSizeSmall: { te: 'చిన్నది', en: 'Small' },
+  textSizeDefault: { te: 'సాధారణం', en: 'Default' },
+  textSizeLarge: { te: 'పెద్దది', en: 'Large' },
+  textSizeHuge: { te: 'చాలా పెద్దది', en: 'Extra large' },
+
   statOrders: { te: 'ఆర్డర్లు', en: 'Orders' },
   statActive: { te: 'నడుస్తున్నవి', en: 'Active' },
   statSpent: { te: 'ఖర్చు', en: 'Spent' },
@@ -725,6 +876,12 @@ const translations = {
   minuteWord: { te: 'నిమిషం', en: 'minute' },
   minutesWord: { te: 'నిమిషాల్లో', en: 'minutes' },
   etaAnyMinute: { te: 'ఏ క్షణంలోనైనా వస్తుంది', en: 'Arriving any minute' },
+  /** The band under the header once an order is past the shop's own promise.
+   *  Apologetic rather than alarming: it is late, not lost. */
+  etaRunningLate: {
+    te: 'మీ ఆర్డర్ కొంచెం ఆలస్యం అవుతోంది',
+    en: 'Your order is running a little late',
+  },
   etaDelivered: { te: 'డెలివరీ పూర్తయింది', en: 'Delivered' },
   etaSoon: { te: 'త్వరలో వస్తుంది', en: 'Arriving soon' },
   liveWord: { te: 'లైవ్', en: 'LIVE' },
@@ -738,6 +895,11 @@ const translations = {
     en: 'No location pin on this order yet',
   },
 
+  // Each rider state now reads as a headline plus a sentence, so the card can
+  // be understood at a glance and then in full — the same two-speed reading
+  // every other card on the tracking screen supports.
+  riderPendingTitle: { te: 'డెలివరీ పార్టనర్', en: 'Delivery partner' },
+  riderOnWayTitle: { te: 'దారిలో ఉన్నారు', en: 'On the way to you' },
   riderPending: {
     te: 'ఆర్డర్ ప్యాక్ అవగానే డెలివరీ పార్టనర్‌ను కేటాయిస్తాం.',
     en: "We'll assign a delivery partner as soon as your order is packed.",
@@ -882,6 +1044,208 @@ const translations = {
 
   notifyMe: { te: 'నాకు తెలియజేయి', en: 'Notify me' },
   notifyRequested: { te: 'మేము తెలియజేస్తాం', en: "We'll notify you" },
+
+  // ---------- Login, OTP and consent ----------
+  otpSentTo: { te: 'కోడ్ పంపిన నంబర్', en: 'Code sent to' },
+  otpResend: { te: 'కోడ్ మళ్ళీ పంపండి', en: 'Send the code again' },
+  otpResendIn: { te: 'మళ్ళీ పంపడానికి', en: 'Resend in' },
+  otpSeconds: { te: 'సెకన్లు', en: 's' },
+  badPhone: { te: 'సరైన 10 అంకెల నంబర్ ఇవ్వండి', en: 'Enter a valid 10-digit number' },
+  otpExpired: {
+    te: 'ఈ కోడ్ గడువు ముగిసింది. కొత్తది పంపండి.',
+    en: 'That code has expired. Send a new one.',
+  },
+  otpTooMany: {
+    te: 'చాలా ప్రయత్నాలు జరిగాయి. ఒక నిమిషం ఆగి మళ్ళీ ప్రయత్నించండి.',
+    en: 'Too many requests. Wait a minute and try again.',
+  },
+  signingIn: { te: 'సైన్ ఇన్ అవుతోంది…', en: 'Signing you in…' },
+
+  termsAgreeLead: { te: 'నేను', en: 'I have read and agree to the' },
+  termsAgreeLink: { te: 'నిబంధనలు & షరతులు', en: 'Terms & Conditions' },
+  termsAgreeTail: { te: 'చదివి అంగీకరిస్తున్నాను', en: '' },
+  termsMustAccept: {
+    te: 'కొనసాగడానికి నిబంధనలను అంగీకరించండి',
+    en: 'Please accept the terms to continue',
+  },
+  termsTitle: { te: 'నిబంధనలు & షరతులు', en: 'Terms & Conditions' },
+  termsUpdatedLabel: { te: 'చివరి మార్పు', en: 'Last updated' },
+  termsMainPoints: { te: 'ముఖ్యమైన విషయాలు', en: 'The main points' },
+  termsFull: { te: 'పూర్తి నిబంధనలు', en: 'Full terms' },
+  termsAcceptButton: { te: 'నేను అంగీకరిస్తున్నాను', en: 'I agree' },
+  termsRoleCustomer: { te: 'కస్టమర్ కోసం', en: 'For customers' },
+  termsRoleMerchant: { te: 'షాప్ యజమానుల కోసం', en: 'For shop owners' },
+  termsRoleDelivery: { te: 'డెలివరీ పార్టనర్ల కోసం', en: 'For delivery partners' },
+  termsUpdatedTitle: { te: 'నిబంధనలు మారాయి', en: 'Our terms have changed' },
+  termsUpdatedSub: {
+    te: 'కొనసాగే ముందు దయచేసి కొత్త నిబంధనలను చదివి అంగీకరించండి.',
+    en: 'Please read and accept the updated terms before continuing.',
+  },
+  termsSaveFailed: {
+    te: 'అంగీకారం సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.',
+    en: "Couldn't save your acceptance. Please try again.",
+  },
+
+  // ---------- Applying to become a merchant or partner ----------
+  workWithUs: { te: 'Kwiko తో కలిసి పనిచేయండి', en: 'Work with Kwiko' },
+  workWithUsSub: {
+    te: 'షాప్ పెట్టండి లేదా డెలివరీ పార్టనర్‌గా చేరండి',
+    en: 'List your shop, or join as a delivery partner',
+  },
+  applyMerchant: { te: 'Kwiko లో అమ్మండి', en: 'Sell on Kwiko' },
+  applyMerchantSub: {
+    te: 'మీ షాప్ వస్తువులను ఆన్‌లైన్‌లో పెట్టి ఆర్డర్లు తీసుకోండి',
+    en: 'List your shop and take orders from the app',
+  },
+  applyDelivery: { te: 'డెలివరీ చేయండి', en: 'Deliver with Kwiko' },
+  applyDeliverySub: {
+    te: 'మీ సమయంలో పని చేసి ప్రతి డెలివరీకి సంపాదించండి',
+    en: 'Work your own hours, earn on every delivery',
+  },
+  applyYourName: { te: 'మీ పూర్తి పేరు', en: 'Your full name' },
+  applyShopName: { te: 'షాప్ పేరు', en: 'Shop name' },
+  applyShopKind: { te: 'ఏమి అమ్ముతారు', en: 'What you sell' },
+  applyShopAddress: { te: 'షాప్ చిరునామా', en: 'Shop address' },
+  applyVehicle: { te: 'మీ వాహనం', en: 'Your vehicle' },
+  applyVehicleNumber: { te: 'వాహనం నంబర్ (ఉంటే)', en: 'Vehicle number (if any)' },
+  applySubmit: { te: 'దరఖాస్తు పంపండి', en: 'Send application' },
+  applyNameRequired: { te: 'మీ పేరు ఇవ్వండి', en: 'Please enter your name' },
+  applyShopNameRequired: { te: 'షాప్ పేరు ఇవ్వండి', en: 'Please enter your shop name' },
+  applyVehicleRequired: { te: 'మీ వాహనం ఎంచుకోండి', en: 'Please choose your vehicle' },
+  applySentTitle: { te: 'దరఖాస్తు అందింది', en: 'Application received' },
+  applySentSub: {
+    te: 'మేము దీన్ని పరిశీలించి ఫోన్ చేస్తాము. ఆమోదం వచ్చాక యాప్ తెరిస్తే మీ కొత్త స్క్రీన్ కనిపిస్తుంది.',
+    en: "We'll review it and call you. Once you're approved, just open the app — your new screen will be waiting.",
+  },
+  applyFailed: {
+    te: 'దరఖాస్తు పంపడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.',
+    en: "Couldn't send your application. Please try again.",
+  },
+  applyAlreadyPending: {
+    te: 'మీ దరఖాస్తు ఇప్పటికే పరిశీలనలో ఉంది',
+    en: 'Your application is already with us',
+  },
+  vehicleBike: { te: 'బైక్ / స్కూటర్', en: 'Bike / scooter' },
+  vehicleCycle: { te: 'సైకిల్', en: 'Cycle' },
+  vehicleAuto: { te: 'ఆటో', en: 'Auto' },
+  vehicleFoot: { te: 'నడక', en: 'On foot' },
+
+  riderAwaitingTitle: { te: 'ఆమోదం కోసం ఎదురుచూస్తోంది', en: 'Waiting for approval' },
+  riderAwaitingSub: {
+    te: 'మీ పార్టనర్ ఖాతా ఇంకా ఆమోదం పొందలేదు. ఈలోపు మీరు కస్టమర్‌గా యాప్ వాడవచ్చు.',
+    en: 'Your partner account has not been approved yet. You can keep using the app as a customer meanwhile.',
+  },
+  riderSuspendedTitle: { te: 'ఖాతా నిలిపివేయబడింది', en: 'Account suspended' },
+  riderSuspendedSub: {
+    te: 'మీ డెలివరీ ఖాతా ప్రస్తుతం నిలిపివేయబడింది. వివరాల కోసం సపోర్ట్‌కు కాల్ చేయండి.',
+    en: 'Your delivery account is currently suspended. Call support to find out more.',
+  },
+
+  // ---------- Delivery partner app ----------
+  dTabJobs: { te: 'జాబ్‌లు', en: 'Jobs' },
+  dTabEarnings: { te: 'సంపాదన', en: 'Earnings' },
+  dTabAccount: { te: 'ఖాతా', en: 'Account' },
+  dGreeting: { te: 'డెలివరీ పార్టనర్', en: 'Delivery partner' },
+  dOnline: { te: 'ఆన్‌లైన్', en: 'Online' },
+  dOffline: { te: 'ఆఫ్‌లైన్', en: 'Offline' },
+  dGoOnlineHint: {
+    te: 'జాబ్‌లు చూడటానికి ఆన్‌లైన్‌లోకి రండి',
+    en: 'Go online to see available jobs',
+  },
+  dOnlineHint: {
+    te: 'మీరు ఆన్‌లైన్‌లో ఉన్నారు. కొత్త జాబ్‌లు ఇక్కడ కనిపిస్తాయి.',
+    en: "You're online. New jobs appear here.",
+  },
+  dCurrentJob: { te: 'మీ ప్రస్తుత డెలివరీ', en: 'Your current delivery' },
+  dAvailableJobs: { te: 'అందుబాటులో ఉన్న జాబ్‌లు', en: 'Available jobs' },
+  dNoJobs: { te: 'ప్రస్తుతం జాబ్‌లు లేవు', en: 'No jobs right now' },
+  dNoJobsSub: {
+    te: 'షాప్ ఒక ఆర్డర్ సిద్ధం చేయగానే ఇక్కడ కనిపిస్తుంది.',
+    en: 'As soon as a shop marks an order ready, it shows up here.',
+  },
+  dTakeJob: { te: 'ఈ జాబ్ తీసుకోండి', en: 'Take this job' },
+  dMarkPickedUp: { te: 'పికప్ చేశాను', en: "I've picked it up" },
+  dMarkDelivered: { te: 'డెలివరీ పూర్తయింది', en: 'Delivered' },
+  dToShop: { te: 'షాప్‌కు దారి', en: 'Directions to shop' },
+  dToCustomer: { te: 'కస్టమర్‌కు దారి', en: 'Directions to customer' },
+  dCallCustomer: { te: 'కస్టమర్‌కు కాల్', en: 'Call customer' },
+  dPickupFrom: { te: 'ఇక్కడ తీసుకోండి', en: 'Pick up from' },
+  dDropAt: { te: 'ఇక్కడ ఇవ్వండి', en: 'Deliver to' },
+  dCollectCash: { te: 'వసూలు చేయాల్సిన నగదు', en: 'Cash to collect' },
+  dYouEarn: { te: 'మీ సంపాదన', en: 'You earn' },
+  dItemCount: { te: 'వస్తువులు', en: 'items' },
+  dJobGone: {
+    te: 'ఈ జాబ్‌ను ఇంకొకరు తీసుకున్నారు',
+    en: 'Someone else took that job',
+  },
+  dJobFailed: {
+    te: 'ఇది పూర్తి చేయడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.',
+    en: "That didn't go through. Please try again.",
+  },
+  dConfirmDelivered: { te: 'డెలివరీ నిర్ధారించండి', en: 'Confirm delivery' },
+  dConfirmDeliveredSub: {
+    te: 'నగదు మొత్తం తీసుకున్నారా? నిర్ధారించాక దీన్ని మార్చలేరు.',
+    en: 'Have you collected the full cash amount? This cannot be undone.',
+  },
+  dLocationTitle: { te: 'లొకేషన్ అనుమతి కావాలి', en: 'Location access needed' },
+  dLocationSub: {
+    te: 'కస్టమర్ మీరు ఎక్కడ ఉన్నారో చూడాలంటే డెలివరీ సమయంలో లొకేషన్ షేర్ కావాలి. ఆఫ్‌లైన్‌లో ఉన్నప్పుడు షేర్ కాదు.',
+    en: 'Customers see where you are while you are carrying their order. Nothing is shared when you are offline.',
+  },
+  dLocationEnable: { te: 'లొకేషన్ ఆన్ చేయండి', en: 'Turn on location' },
+  dLocationBlocked: {
+    te: 'లొకేషన్ నిరాకరించబడింది. ఫోన్ సెట్టింగ్‌లలో Kwiko కు అనుమతి ఇవ్వండి.',
+    en: 'Location is blocked. Allow it for Kwiko in your phone settings.',
+  },
+  dSharingLive: { te: 'మీ లొకేషన్ షేర్ అవుతోంది', en: 'Sharing your location' },
+  dEarningsToday: { te: 'ఈ రోజు', en: 'Today' },
+  dEarningsWeek: { te: 'ఈ వారం', en: 'This week' },
+  dEarningsTrips: { te: 'డెలివరీలు', en: 'Deliveries' },
+  dEarningsPayout: { te: 'డెలివరీ చెల్లింపు', en: 'Delivery pay' },
+  dEarningsTips: { te: 'టిప్‌లు', en: 'Tips' },
+  dEarningsTotal: { te: 'మొత్తం సంపాదన', en: 'Total earned' },
+  dEarningsEmpty: { te: 'ఇంకా డెలివరీలు లేవు', en: 'No deliveries yet' },
+  dEarningsEmptySub: {
+    te: 'మీరు పూర్తి చేసిన ప్రతి డెలివరీ ఇక్కడ కనిపిస్తుంది.',
+    en: 'Every delivery you complete shows up here.',
+  },
+  dCashNote: {
+    te: 'వసూలు చేసిన నగదు షాప్‌దే. అంగీకరించిన సమయంలో అప్పగించండి.',
+    en: 'Cash you collect belongs to the shop. Hand it over on the agreed cycle.',
+  },
+
+  // ---------- Live tracking, customer side ----------
+  trackPartnerTitle: { te: 'మీ డెలివరీ పార్టనర్', en: 'Your delivery partner' },
+  trackOnTheWay: { te: 'మీ వైపు వస్తున్నారు', en: 'On the way to you' },
+  trackHeadingToShop: { te: 'షాప్‌కు వెళ్తున్నారు', en: 'Heading to the shop' },
+  trackArrivingNow: { te: 'ఇప్పుడే చేరుకుంటున్నారు', en: 'Arriving now' },
+  trackAboutAway: { te: 'సుమారు', en: 'About' },
+  trackLocationStale: {
+    te: 'లొకేషన్ కొంతసేపటి క్రితం అప్‌డేట్ అయింది',
+    en: 'Location updated a little while ago',
+  },
+  trackNoLocation: {
+    te: 'పార్టనర్ లొకేషన్ ఇంకా అందలేదు',
+    en: "Partner's location is not available yet",
+  },
+  trackCallPartner: { te: 'పార్టనర్‌కు కాల్', en: 'Call partner' },
+
+  // ---------- Cancelling ----------
+  cancelOrder: { te: 'ఆర్డర్ రద్దు చేయండి', en: 'Cancel order' },
+  cancelOrderConfirm: { te: 'ఈ ఆర్డర్ రద్దు చేయాలా?', en: 'Cancel this order?' },
+  cancelOrderConfirmSub: {
+    te: 'షాప్ సిద్ధం చేయడం మొదలుపెట్టే వరకు ఉచితంగా రద్దు చేయవచ్చు.',
+    en: 'You can cancel free of charge until the shop starts preparing it.',
+  },
+  cancelOrderTooLate: {
+    te: 'షాప్ ఇప్పటికే సిద్ధం చేయడం మొదలుపెట్టింది. సపోర్ట్‌కు కాల్ చేయండి.',
+    en: 'The shop has already started this order. Please call support.',
+  },
+  cancelOrderFailed: {
+    te: 'రద్దు చేయడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.',
+    en: "Couldn't cancel that. Please try again.",
+  },
+  keepOrder: { te: 'వద్దు, ఉంచండి', en: 'Keep it' },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

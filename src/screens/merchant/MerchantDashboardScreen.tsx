@@ -145,6 +145,7 @@ export default function MerchantDashboardScreen({ navigation }: any) {
     { key: 'earnings', icon: 'chart', labelKey: 'mViewEarnings', onPress: () => navigation.navigate('MEarnings') },
     // The two counter tools. They sit in the grid rather than behind a menu
     // because both are reached mid-transaction, with a customer waiting.
+    { key: 'schedule', icon: 'clock', labelKey: 'mScheduleLink', onPress: () => navigation.navigate('MerchantSchedule') },
     { key: 'calendar', icon: 'calendar', labelKey: 'mViewCalendar', onPress: () => navigation.navigate('MerchantCalendar') },
     { key: 'calculator', icon: 'calculator', labelKey: 'mOpenCalculator', onPress: () => navigation.navigate('MerchantCalculator') },
     { key: 'add', icon: 'plus', labelKey: 'mAddProduct', onPress: () => navigation.navigate('MerchantProductEdit', { shopId }) },
@@ -325,8 +326,8 @@ const s = StyleSheet.create({
   },
   openDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   openText: { flex: 1 },
-  openTitle: { fontSize: 14, fontWeight: '800', color: colors.onDark },
-  openSub: { fontSize: 11, color: colors.onDarkMuted, marginTop: 2, lineHeight: 15, fontWeight: '500' },
+  openTitle: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
+  openSub: { fontSize: 11, color: colors.onDarkMuted, marginTop: 2, lineHeight: 15, fontFamily: 'Figtree-Medium' },
 
   // Stats
   statRow: {
@@ -345,9 +346,9 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   alertText: { flex: 1 },
-  alertTitle: { fontSize: 13, fontWeight: '800', color: colors.warn },
-  alertSub: { fontSize: 11.5, color: colors.warn, marginTop: 2, lineHeight: 16, fontWeight: '500' },
-  alertAction: { fontSize: 12, fontWeight: '800', color: colors.warn, textDecorationLine: 'underline' },
+  alertTitle: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.warn },
+  alertSub: { fontSize: 11.5, color: colors.warn, marginTop: 2, lineHeight: 16, fontFamily: 'Figtree-Medium' },
+  alertAction: { fontSize: 12, fontFamily: 'Figtree-ExtraBold', color: colors.warn, textDecorationLine: 'underline' },
 
   // Sections
   sectionRow: {
@@ -367,8 +368,8 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   calmText: { flex: 1 },
-  calmTitle: { fontSize: 14, fontWeight: '800', color: colors.ink },
-  calmSub: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  calmTitle: { fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  calmSub: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
 
   pendingList: { paddingHorizontal: spacing.lg, gap: spacing.md },
   pendingCard: { gap: spacing.md },
@@ -378,8 +379,8 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   pendingInfo: { flex: 1 },
-  pendingId: { fontSize: 13.5, fontWeight: '800', color: colors.ink, letterSpacing: 0.3 },
-  pendingMeta: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  pendingId: { fontSize: 13.5, fontFamily: 'Figtree-ExtraBold', color: colors.ink, letterSpacing: 0.3 },
+  pendingMeta: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
 
   pendingActions: { flexDirection: 'row', gap: spacing.sm },
   actionBtn: {
@@ -387,13 +388,13 @@ const s = StyleSheet.create({
     paddingVertical: 12, borderRadius: radius.md,
   },
   acceptBtn: { backgroundColor: colors.greenFill, borderWidth: 1, borderColor: colors.green900 },
-  acceptText: { fontSize: 13, fontWeight: '800', color: colors.onDark },
+  acceptText: { fontSize: 13, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
   rejectBtn: { backgroundColor: colors.dangerBg, borderWidth: 1, borderColor: colors.danger },
-  rejectText: { fontSize: 12.5, fontWeight: '800', color: colors.danger },
+  rejectText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.danger },
   busy: { opacity: 0.5 },
 
   moreLink: { alignSelf: 'center', paddingVertical: spacing.sm },
-  moreLinkText: { fontSize: 12.5, fontWeight: '800', color: colors.green900 },
+  moreLinkText: { fontSize: 12.5, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
 
   // Quick actions
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.lg, gap: spacing.md },
@@ -407,5 +408,5 @@ const s = StyleSheet.create({
     width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.green100,
     alignItems: 'center', justifyContent: 'center',
   },
-  gridLabel: { fontSize: 13, fontWeight: '700', color: colors.ink },
+  gridLabel: { fontSize: 13, fontFamily: 'Figtree-Bold', color: colors.ink },
 });

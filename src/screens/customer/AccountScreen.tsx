@@ -6,32 +6,42 @@ import { useAuth } from '../../lib/AuthContext';
 import { useCart } from '../../lib/CartContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../components/Toast';
-import { colors, radius, spacing, type as typo, money, layout } from '../../lib/theme';
+import { colors, radius, spacing, type as typo, layout, icon, slopTo } from '../../lib/theme';
+import { useDisplay, fs, STEP_LABEL_KEYS } from '../../lib/DisplayContext';
 import { Icon } from '../../components/Icon';
+import { SUPPORT_PHONE, APP_VERSION } from '../../lib/config';
 import { Avatar, Button, Card, EmptyState, IconButton, ListRow, Skeleton } from '../../components/ui';
 import { Toggle } from '../../components/merchantUi';
 import {
   getNotificationPrefs, setNotificationPref, NotificationPrefs,
 } from '../../lib/notifications';
 
-const SUPPORT_NUMBER = '+919030242869';
-const APP_VERSION = '1.0.0';
 
 // Statuses that mean "this order is still moving" — everything except the two
 // terminal ones. Written as the exclusion rather than a list of five so a new
 // intermediate status added later is counted as active automatically.
 const TERMINAL = ['delivered', 'cancelled'];
 
+// Deliberately two numbers, not three. A lifetime-spend figure used to sit
+// here beside them, and it was the wrong thing to greet a customer with: it
+// is the one statistic on this screen that serves nobody who is looking at
+// it. "You have given us ₹6,002" answers a question the shop wants to ask,
+// not one the customer came here with, and seeing a running total of your own
+// grocery money every time you open your account is a small reason to open it
+// less. Orders and Active both point at something to DO — a receipt to find,
+// a delivery to chase. That is what belongs above the fold.
 interface Stats {
   orders: number;
   active: number;
-  spent: number;
 }
 
 export default function AccountScreen({ navigation }: any) {
   const { t, language, toggleLanguage } = useLanguage();
+  const {
+    scale: textScale, stepIndex, canShrink, canGrow, shrink, grow,
+  } = useDisplay();
   const { toast } = useToast();
-  const { customerId, phone, fullName, logout } = useAuth();
+  const { customerId, phone, fullName, logout, pendingKind } = useAuth();
   const { clearCart } = useCart();
 
   const [stats, setStats] = useState<Stats | null>(null);
@@ -60,7 +70,7 @@ export default function AccountScreen({ navigation }: any) {
     setStatsRetrying(true);
     const { data, error } = await supabase
       .from('orders')
-      .select('status, total_amount')
+      .select('status')
       .eq('customer_id', customerId);
     statsRetryingRef.current = false;
     setStatsRetrying(false);
@@ -76,12 +86,6 @@ export default function AccountScreen({ navigation }: any) {
     setStats({
       orders: rows.length,
       active: rows.filter((o) => !TERMINAL.includes(o.status)).length,
-      // Only delivered orders count as money actually spent — a cancelled
-      // order was never paid for, and counting it would inflate the number
-      // the customer sees against what left their pocket.
-      spent: rows
-        .filter((o) => o.status === 'delivered')
-        .reduce((sum, o) => sum + Number(o.total_amount ?? 0), 0),
     });
   }, [customerId]);
 
@@ -130,12 +134,12 @@ export default function AccountScreen({ navigation }: any) {
         style: 'destructive',
         onPress: () => {
           clearCart();
+          // No navigation at all. logout() clears the Supabase session, and
+          // App.tsx renders the login tree the moment there is no session —
+          // the customer stack this screen lives in is unmounted out from
+          // under it. The reset() that used to be here now names a route that
+          // does not exist in this tree, because login is a different tree.
           logout();
-          // reset, not navigate: LoginScreen used replace() to get here, so
-          // CustomerLogin is no longer on the stack and navigate would PUSH
-          // it — then its replace('Home') would leave two mounted copies of
-          // the whole tab shell, compounding on every logout.
-          navigation.getParent()?.reset({ index: 0, routes: [{ name: 'CustomerLogin' }] });
         },
       },
     ]);
@@ -156,9 +160,11 @@ export default function AccountScreen({ navigation }: any) {
           title={t('accountGuest')}
           subtitle={t('accountGuestSub')}
           actionLabel={t('accountSignIn')}
-          onAction={() =>
-            navigation.getParent()?.reset({ index: 0, routes: [{ name: 'CustomerLogin' }] })
-          }
+          // Signing out is the only way back to the login tree now, and this
+          // state is only reachable at all if a session exists but the
+          // customer row behind it does not — rare, and recoverable exactly
+          // this way.
+          onAction={() => logout()}
         />
       </View>
     );
@@ -189,8 +195,6 @@ export default function AccountScreen({ navigation }: any) {
               <Stat value={String(stats.orders)} label={t('statOrders')} />
               <View style={s.statDivider} />
               <Stat value={String(stats.active)} label={t('statActive')} />
-              <View style={s.statDivider} />
-              <Stat value={money(stats.spent)} label={t('statSpent')} />
             </>
           ) : statsFailed ? (
             <TouchableOpacity
@@ -207,12 +211,34 @@ export default function AccountScreen({ navigation }: any) {
             </TouchableOpacity>
           ) : (
             <View style={s.statLoading}>
-              <Skeleton width="28%" height={16} />
-              <Skeleton width="28%" height={16} />
-              <Skeleton width="28%" height={16} />
+              <Skeleton width="34%" height={18} />
+              <Skeleton width="34%" height={18} />
             </View>
           )}
         </View>
+      </View>
+
+      {/* Three tiles for the three things anyone actually opens this screen
+          to do. They duplicate rows that exist further down on purpose: the
+          list below is complete, and complete lists are slow to read. A
+          shopper checking where an order got to should not have to parse four
+          section headers to find "Orders". */}
+      <View style={s.quickRow}>
+        <QuickTile
+          icon="navOrders"
+          label={t('menuOrders')}
+          onPress={() => navigation.navigate('COrders')}
+        />
+        <QuickTile
+          icon="phone"
+          label={t('quickSupport')}
+          onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE}`)}
+        />
+        <QuickTile
+          icon="pin"
+          label={t('menuAddresses')}
+          onPress={() => navigation.navigate('AddressList')}
+        />
       </View>
 
       <Text style={s.sectionTitle}>{t('sectionAccount')}</Text>
@@ -240,8 +266,63 @@ export default function AccountScreen({ navigation }: any) {
           label={t('menuLanguage')}
           value={language === 'te' ? 'తెలుగు' : 'English'}
           onPress={toggleLanguage}
-          last
         />
+
+        {/* Not a ListRow: this is the one setting on the screen that is
+            adjusted rather than navigated to, and it needs two controls and a
+            live sample rather than a value and a chevron. The sample is the
+            point — a customer setting text size wants to see the size, not a
+            word describing it, and the sample is drawn at the same scale the
+            product cards will use. */}
+        <View style={s.textSize}>
+          <View style={s.textSizeHead}>
+            <View style={s.textSizeIcon}>
+              <Icon name="filters" size={icon.sm} color={colors.green900} />
+            </View>
+            <View style={s.textSizeLabels}>
+              <Text style={s.textSizeLabel}>{t('menuTextSize')}</Text>
+              <Text style={s.textSizeHint}>{t('menuTextSizeHint')}</Text>
+            </View>
+          </View>
+
+          <View style={s.textSizeRow}>
+            <TouchableOpacity
+              style={[s.textSizeBtn, !canShrink && s.textSizeBtnOff]}
+              onPress={shrink}
+              disabled={!canShrink}
+              hitSlop={slopTo(44)}
+              accessibilityRole="button"
+              accessibilityLabel={t('textSizeSmaller')}
+            >
+              <Icon
+                name="minus"
+                size={icon.md}
+                color={canShrink ? colors.ink : colors.disabledFg}
+              />
+            </TouchableOpacity>
+
+            <View style={s.textSizeSample}>
+              <Text style={[s.textSizeSampleText, { fontSize: fs(15, textScale) }]}>
+                {t(STEP_LABEL_KEYS[stepIndex])}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={[s.textSizeBtn, !canGrow && s.textSizeBtnOff]}
+              onPress={grow}
+              disabled={!canGrow}
+              hitSlop={slopTo(44)}
+              accessibilityRole="button"
+              accessibilityLabel={t('textSizeBigger')}
+            >
+              <Icon
+                name="plus"
+                size={icon.md}
+                color={canGrow ? colors.ink : colors.disabledFg}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
       </Card>
 
       <Text style={s.sectionTitle}>{t('sectionNotifications')}</Text>
@@ -274,13 +355,35 @@ export default function AccountScreen({ navigation }: any) {
         />
       </Card>
 
+      {/* The way in for a customer who wants to become a shop or a partner.
+          Placed here rather than on the home screen deliberately: this is a
+          thing a handful of people in town do once, not a thing a shopper
+          needs in their way every time they buy onions. The row states where
+          an application already stands rather than silently offering the
+          form again. */}
+      <Text style={s.sectionTitle}>{t('workWithUs')}</Text>
+      <Card style={s.group}>
+        <ListRow
+          icon="shops"
+          label={pendingKind ? t('applySentTitle') : t('workWithUs')}
+          value={pendingKind ? t('applyAlreadyPending') : undefined}
+          onPress={() => navigation.navigate('Apply')}
+          last
+        />
+      </Card>
+
       <Text style={s.sectionTitle}>{t('sectionSupport')}</Text>
       <Card style={s.group}>
         <ListRow
           icon="phone"
           label={t('helpCallUs')}
-          value={SUPPORT_NUMBER}
-          onPress={() => Linking.openURL(`tel:${SUPPORT_NUMBER}`)}
+          value={SUPPORT_PHONE}
+          onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE}`)}
+        />
+        <ListRow
+          icon="shield"
+          label={t('termsTitle')}
+          onPress={() => navigation.navigate('Legal', { role: 'customer' })}
         />
         <ListRow icon="shops" label={t('menuAbout')} value={t('appName')} last />
       </Card>
@@ -294,6 +397,22 @@ export default function AccountScreen({ navigation }: any) {
         {t('versionLabel')} {APP_VERSION}
       </Text>
     </ScrollView>
+  );
+}
+
+/** One of the three shortcut tiles under the identity header. Square-ish and
+ *  equal-width, because three tiles of visibly different sizes read as a
+ *  ranking nobody intended. */
+function QuickTile({
+  icon, label, onPress,
+}: { icon: React.ComponentProps<typeof Icon>['name']; label: string; onPress: () => void }) {
+  return (
+    <TouchableOpacity style={s.quickTile} onPress={onPress} activeOpacity={0.8}>
+      <View style={s.quickIcon}>
+        <Icon name={icon} size={22} color={colors.green900} />
+      </View>
+      <Text style={s.quickLabel} numberOfLines={1}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -324,10 +443,10 @@ const s = StyleSheet.create({
   },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   identityText: { flex: 1 },
-  eyebrow: { ...typo.tiny, fontSize: 9.5, color: colors.onDarkMuted },
-  name: { fontSize: 19, fontWeight: '800', color: colors.onDark, marginTop: 2 },
-  phone: { fontSize: 12.5, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
-  headerTitle: { fontSize: 19, fontWeight: '800', color: colors.onDark, marginTop: 2 },
+  eyebrow: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.onDarkMuted },
+  name: { fontSize: 19, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, marginTop: 2 },
+  phone: { fontSize: 12.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
+  headerTitle: { fontSize: 19, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, marginTop: 2 },
 
   statRow: {
     flexDirection: 'row', alignItems: 'center',
@@ -342,17 +461,73 @@ const s = StyleSheet.create({
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     paddingVertical: 6, paddingHorizontal: spacing.sm,
   },
-  statRetryText: { flex: 1, fontSize: 12, fontWeight: '700', color: colors.onDarkMuted },
+  statRetryText: { flex: 1, fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.onDarkMuted },
   statRetryAction: {
-    fontSize: 12, fontWeight: '800', color: colors.onDark, textDecorationLine: 'underline',
+    fontSize: 12, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, textDecorationLine: 'underline',
   },
+  // Two stats where there were three, so each one can afford to be read from
+  // across a room rather than squinted at.
+  /* Catalogue text size */
+  textSize: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg },
+  textSizeHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  textSizeIcon: {
+    width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.green100,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  textSizeLabels: { flex: 1 },
+  textSizeLabel: { ...typo.bodyStrong, color: colors.ink },
+  textSizeHint: { ...typo.small, fontFamily: 'Figtree-Medium', color: colors.muted, marginTop: 2 },
+  textSizeRow: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+    marginTop: spacing.md,
+  },
+  // 48dp square: this is a repeat-tap control, so it gets a real target
+  // rather than the minimum one.
+  textSizeBtn: {
+    width: 48, height: 48, borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1, borderColor: colors.line,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  // States itself rather than fading — a half-transparent control at the end
+  // of its range reads as broken, not as "this is as far as it goes".
+  textSizeBtnOff: { backgroundColor: colors.disabledBg, borderColor: colors.disabledFg },
+  textSizeSample: {
+    flex: 1, minHeight: 48, borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1, borderColor: colors.line,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm,
+  },
+  textSizeSampleText: { fontFamily: 'Figtree-Bold', color: colors.ink },
+
   stat: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
-  statValue: { fontSize: 16, fontWeight: '800', color: colors.onDark },
-  statLabel: { fontSize: 10, fontWeight: '600', color: colors.onDarkMuted, marginTop: 3 },
-  statDivider: { width: 1, height: 26, backgroundColor: colors.onDarkBorder },
+  statValue: { fontSize: 21, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, letterSpacing: -0.3 },
+  statLabel: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 3 },
+  statDivider: { width: 1, height: 30, backgroundColor: colors.onDarkBorder },
+
+  quickRow: {
+    flexDirection: 'row', gap: spacing.md,
+    marginHorizontal: spacing.lg, marginTop: spacing.xl,
+  },
+  quickTile: {
+    flex: 1, alignItems: 'center', gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line,
+    paddingVertical: spacing.lg, paddingHorizontal: spacing.sm,
+  },
+  quickIcon: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: colors.green100,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  quickLabel: { fontSize: 11.5, fontFamily: 'Figtree-Bold', color: colors.body },
 
   sectionTitle: {
-    ...typo.tiny, fontSize: 10, color: colors.muted,
+    // Uppercase and tracked out: a section header that looks like the rows
+    // beneath it is not a header, it is just the first row set slightly
+    // differently. Caps plus letterSpacing is what makes the scan work.
+    ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Bold', color: colors.muted,
+    letterSpacing: 0.9, textTransform: 'uppercase',
     marginHorizontal: spacing.lg, marginTop: spacing.xxl, marginBottom: spacing.md,
   },
   group: { marginHorizontal: spacing.lg, paddingVertical: 2 },
@@ -360,7 +535,7 @@ const s = StyleSheet.create({
   logoutWrap: { marginHorizontal: spacing.lg, marginTop: spacing.xxl },
   footerNote: {
     ...typo.small, color: colors.muted, textAlign: 'center',
-    marginTop: spacing.xxl, marginHorizontal: spacing.xxl, lineHeight: 18, fontWeight: '500',
+    marginTop: spacing.xxl, marginHorizontal: spacing.xxl, lineHeight: 18, fontFamily: 'Figtree-Medium',
   },
-  version: { fontSize: 11, color: colors.faint, textAlign: 'center', marginTop: 6, fontWeight: '600' },
+  version: { fontSize: 11, color: colors.faint, textAlign: 'center', marginTop: 6, fontFamily: 'Figtree-SemiBold' },
 });

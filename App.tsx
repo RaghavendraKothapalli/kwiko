@@ -3,16 +3,20 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
+import { useFonts } from 'expo-font';
+import { checkAndApplyUpdate } from './src/lib/updates';
 import { CartProvider } from './src/lib/CartContext';
+import { DisplayProvider, DEFAULT_STEP_INDEX } from './src/lib/DisplayContext';
 import { LanguageProvider } from './src/lib/LanguageContext';
-import { AuthProvider } from './src/lib/AuthContext';
+import { AuthProvider, useAuth } from './src/lib/AuthContext';
+import { DeliveryProvider } from './src/lib/DeliveryContext';
 import { ToastProvider } from './src/components/Toast';
 import { colors } from './src/lib/theme';
 import { configureForegroundNotificationHandler } from './src/lib/notifications';
 import SplashScreen from './src/screens/SplashScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
+import LegalScreen from './src/screens/LegalScreen';
 
-import RoleSelectScreen from './src/screens/RoleSelectScreen';
 import LoginScreen from './src/screens/customer/LoginScreen';
 import CustomerTabsScreen from './src/screens/customer/CustomerTabsScreen';
 import ShopListScreen from './src/screens/customer/ShopListScreen';
@@ -25,63 +29,50 @@ import ProfileEditScreen from './src/screens/customer/ProfileEditScreen';
 import AddressListScreen from './src/screens/customer/AddressListScreen';
 import AddressEditScreen from './src/screens/customer/AddressEditScreen';
 import RateOrderScreen from './src/screens/customer/RateOrderScreen';
+import ApplyRoleScreen from './src/screens/customer/ApplyRoleScreen';
 import MerchantShopScreen from './src/screens/merchant/MerchantShopScreen';
 import MerchantOrderDetailScreen from './src/screens/merchant/MerchantOrderDetailScreen';
 import MerchantProductEditScreen from './src/screens/merchant/MerchantProductEditScreen';
+import DeliveryTabsScreen from './src/screens/delivery/DeliveryTabsScreen';
 
 const Stack = createNativeStackNavigator();
 
-// A ref rather than a hook because notification taps arrive from a listener
-// registered once at the top of the tree, outside any screen's own
-// navigation prop.
-// Untyped on purpose, matching every screen in this app: none of them type
-// their `navigation` prop either (every screen component takes `{navigation}:
-// any`), because there is no RootStackParamList defined anywhere to type it
-// against. Typing just this one ref strictly would not catch more real
-// mistakes — it would just be the one call in the codebase fighting a type
-// the rest of the app never opted into.
 export const navigationRef = createNavigationContainerRef<any>();
 
-// What a tapped push actually opens. Mirrors the routing a tap inside the
-// in-app Notifications screen does (src/screens/NotificationsScreen.tsx),
-// except this one has the full `data` payload the push carried (the in-app
-// screen only has what notification_log stores, which is why restock there
-// needs an extra lookup and this one does not).
-//
-// order_stuck does not distinguish which side sent it — a customer's and a
-// shop's copies of the same event carry the same order_id — so both land on
-// OrderTracking. That is correct for the customer's copy and merely
-// harmless for the rare case of a merchant tapping their own copy on a
-// device that also happens to be signed in as a customer.
+// What a tapped push opens. Wrapped in a try/catch now that the app renders
+// one of four different navigators: a push that arrives while somebody is in
+// the merchant app can name a route that only exists in the customer tree,
+// and React Navigation throws on an unknown route rather than ignoring it.
+// A notification tap doing nothing is a shrug; a notification tap crashing
+// the app is a bug report.
 function navigateFromNotificationData(data: any) {
   if (!data || !navigationRef.isReady()) return;
-  switch (data.type) {
-    case 'order_status':
-    case 'order_stuck':
-      if (data.order_id) navigationRef.navigate('OrderTracking', { orderId: data.order_id });
-      break;
-    case 'feedback_request':
-      navigationRef.navigate('OrderHistory');
-      break;
-    case 'restock':
-      if (data.shop_id) navigationRef.navigate('ShopCatalogue', { shopId: data.shop_id });
-      break;
-    case 'cart_reminder':
-      navigationRef.navigate('Home', { screen: 'CCart' });
-      break;
-    case 'engagement':
-      navigationRef.navigate('Home');
-      break;
-    default:
-      break;
+  try {
+    switch (data.type) {
+      case 'order_status':
+      case 'order_stuck':
+        if (data.order_id) navigationRef.navigate('OrderTracking', { orderId: data.order_id });
+        break;
+      case 'feedback_request':
+        navigationRef.navigate('OrderHistory');
+        break;
+      case 'restock':
+        if (data.shop_id) navigationRef.navigate('ShopCatalogue', { shopId: data.shop_id });
+        break;
+      case 'cart_reminder':
+        navigationRef.navigate('Home', { screen: 'CCart' });
+        break;
+      case 'engagement':
+        navigationRef.navigate('Home');
+        break;
+      default:
+        break;
+    }
+  } catch (e) {
+    console.warn('[app] could not route notification tap:', e);
   }
 }
 
-// Deep-link config for shop QR codes: kwiko://shop/<shopId> opens the app
-// straight to that shop's catalogue. If the app isn't installed, this link
-// should point at a small web landing page that redirects to the store and
-// remembers the shopId for after install (deferred deep linking) — set that
-// up once you're printing QR codes for real shops.
 const linking = {
   prefixes: ['kwiko://', 'kovvurdelivery://'],
   config: {
@@ -92,27 +83,148 @@ const linking = {
   },
 };
 
-// Individual screens set their own translated titles via navigation.setOptions,
-// so switching language updates the header without remounting the navigator.
-export default function App() {
-  // The splash is a curtain, not a gate: the navigator mounts and starts
-  // fetching underneath it straight away, and this just covers the first
-  // paint so the app opens on branding instead of on an empty screen.
+const screenOptions = {
+  headerStyle: { backgroundColor: colors.surface },
+  headerTintColor: colors.green900,
+  headerTitleStyle: { color: colors.ink, fontFamily: 'Figtree-ExtraBold', fontSize: 17 },
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: colors.bg },
+} as const;
+
+// ---------------------------------------------------------------------------
+// The four trees
+//
+// WHY THIS IS CONDITIONAL RENDERING AND NOT navigate()
+//
+// The old app had one flat stack containing every screen for every role, and
+// moved between them with replace('Home') and navigate('MerchantShop'). That
+// works right up until it does not: the merchant screens were reachable from
+// the customer app by name, a back gesture could land somebody on a login
+// screen they were already past, and signing out left the previous role's
+// screens sitting in the stack underneath.
+//
+// Rendering a different navigator per role fixes all three at once, and does
+// something more useful besides: when the database's answer about who
+// somebody is changes — you approve their shop, you suspend a partner — the
+// tree underneath them is simply replaced. That is the entire "they open the
+// app and they are a merchant" mechanism. There is no navigation call
+// anywhere that performs it.
+// ---------------------------------------------------------------------------
+
+function AuthNavigator() {
+  return (
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen name="CustomerLogin" component={LoginScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Legal" component={LegalScreen} options={{ headerShown: false }} />
+    </Stack.Navigator>
+  );
+}
+
+// Shown when somebody's role has changed, or the terms have been revised, and
+// they have not accepted the version that now applies to them. It is the only
+// screen in its navigator on purpose — there is nowhere else to go until they
+// have read what they are agreeing to.
+function TermsGateNavigator() {
+  return (
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen
+        name="Legal"
+        component={LegalScreen}
+        options={{ headerShown: false }}
+        initialParams={{ mustAccept: true }}
+      />
+    </Stack.Navigator>
+  );
+}
+
+function CustomerNavigator() {
+  return (
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen name="Home" component={CustomerTabsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ShopList" component={ShopListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Category" component={CategoryScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ShopCatalogue" component={ShopCatalogueScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Checkout" component={CheckoutScreen} />
+      <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+      <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="AddressList" component={AddressListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="AddressEdit" component={AddressEditScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="RateOrder" component={RateOrderScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Apply" component={ApplyRoleScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Legal" component={LegalScreen} options={{ headerShown: false }} />
+    </Stack.Navigator>
+  );
+}
+
+function MerchantNavigator() {
+  return (
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen name="MerchantShop" component={MerchantShopScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="MerchantOrderDetail" component={MerchantOrderDetailScreen} />
+      <Stack.Screen name="MerchantProductEdit" component={MerchantProductEditScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Legal" component={LegalScreen} options={{ headerShown: false }} />
+    </Stack.Navigator>
+  );
+}
+
+function DeliveryNavigator() {
+  return (
+    // The provider sits here rather than at the root so its realtime
+    // subscription and its location watcher only exist for somebody who is
+    // actually a delivery partner. A customer should not be paying for a
+    // channel subscription to a job queue they can never see.
+    <DeliveryProvider>
+      <Stack.Navigator screenOptions={screenOptions}>
+        <Stack.Screen name="DeliveryHome" component={DeliveryTabsScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Legal" component={LegalScreen} options={{ headerShown: false }} />
+      </Stack.Navigator>
+    </DeliveryProvider>
+  );
+}
+
+function RootNavigator() {
+  const { ready, session, role, termsCurrent } = useAuth();
+
+  // Nothing is rendered until the stored session has been read and the role
+  // resolved. Guessing here — showing the login screen for the half second it
+  // takes — makes every cold start flash a sign-in page at somebody who is
+  // already signed in.
+  if (!ready) return null;
+  if (!session) return <AuthNavigator />;
+  if (!termsCurrent) return <TermsGateNavigator />;
+  if (role === 'merchant') return <MerchantNavigator />;
+  if (role === 'delivery') return <DeliveryNavigator />;
+  return <CustomerNavigator />;
+}
+
+// Everything below the providers, so it can read `ready` off the auth context.
+//
+// The splash is a curtain, not a gate — the navigator mounts underneath it
+// and starts fetching straight away. But it has to stay up until the stored
+// session has been read, or a returning customer watches the app blink
+// through an empty frame on its way to the screen they were already on.
+function Shell({
+  fontsSettled,
+  updatesChecked,
+}: {
+  fontsSettled: boolean;
+  updatesChecked: boolean;
+}) {
+  const { ready } = useAuth();
   const [splashDone, setSplashDone] = useState(false);
   const pendingNotifData = useRef<any>(null);
 
   useEffect(() => {
     configureForegroundNotificationHandler();
 
-    // A tap while the app is running (foreground, background, or killed-but-
-    // resumed through the OS).
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
       navigateFromNotificationData(response.notification.request.content.data);
     });
 
-    // A cold start caused BY tapping a notification: the listener above was
-    // not registered yet when that tap happened, so it never fires for this
-    // case — this is what catches it, once, on launch.
     Notifications.getLastNotificationResponseAsync().then((response) => {
       if (!response) return;
       const data = response.notification.request.content.data;
@@ -123,64 +235,57 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  const curtainUp = splashDone && fontsSettled && updatesChecked && ready;
+
+  return (
+    <>
+      <StatusBar style="light" />
+      <NavigationContainer
+        ref={navigationRef}
+        linking={linking}
+        onReady={() => {
+          if (pendingNotifData.current) {
+            navigateFromNotificationData(pendingNotifData.current);
+            pendingNotifData.current = null;
+          }
+        }}
+      >
+        <RootNavigator />
+      </NavigationContainer>
+      {curtainUp ? null : <SplashScreen onDone={() => setSplashDone(true)} />}
+    </>
+  );
+}
+
+export default function App() {
+  const [textStep, setTextStep] = useState(DEFAULT_STEP_INDEX);
+
+  const [fontsLoaded, fontError] = useFonts({
+    'Figtree-Regular': require('./assets/fonts/Figtree-Regular.ttf'),
+    'Figtree-Medium': require('./assets/fonts/Figtree-Medium.ttf'),
+    'Figtree-SemiBold': require('./assets/fonts/Figtree-SemiBold.ttf'),
+    'Figtree-Bold': require('./assets/fonts/Figtree-Bold.ttf'),
+    'Figtree-ExtraBold': require('./assets/fonts/Figtree-ExtraBold.ttf'),
+  });
+
+  const fontsSettled = fontsLoaded || fontError != null;
+
+  const [updatesChecked, setUpdatesChecked] = useState(false);
+  useEffect(() => {
+    checkAndApplyUpdate().finally(() => setUpdatesChecked(true));
+  }, []);
+
   return (
     <LanguageProvider>
-      <AuthProvider>
-        <CartProvider>
-          <ToastProvider>
-            <StatusBar style="light" />
-            <NavigationContainer
-              ref={navigationRef}
-              linking={linking}
-              onReady={() => {
-                if (pendingNotifData.current) {
-                  navigateFromNotificationData(pendingNotifData.current);
-                  pendingNotifData.current = null;
-                }
-              }}
-            >
-              <Stack.Navigator
-                screenOptions={{
-                  headerStyle: { backgroundColor: colors.surface },
-                  headerTintColor: colors.green900,
-                  headerTitleStyle: { color: colors.ink, fontWeight: '800', fontSize: 17 },
-                  headerShadowVisible: false,
-                  contentStyle: { backgroundColor: colors.bg },
-                }}
-              >
-                <Stack.Screen name="RoleSelect" component={RoleSelectScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="CustomerLogin" component={LoginScreen} options={{ headerShown: false }} />
-
-                {/* The customer app proper: a five-tab shell (home, search,
-                    cart, orders, account). Still named "Home" so every
-                    existing navigate/replace('Home') call keeps working. */}
-                <Stack.Screen name="Home" component={CustomerTabsScreen} options={{ headerShown: false }} />
-
-                {/* Screens that push above the tabs. These draw their own
-                    green header, so the native one is turned off. */}
-                <Stack.Screen name="ShopList" component={ShopListScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="Category" component={CategoryScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="ShopCatalogue" component={ShopCatalogueScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="Checkout" component={CheckoutScreen} />
-                <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
-                <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="AddressList" component={AddressListScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="AddressEdit" component={AddressEditScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="RateOrder" component={RateOrderScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }} />
-
-                {/* Merchant side: a tabbed app of its own (dashboard, orders,
-                    catalogue, earnings) plus the screens that push above it. */}
-                <Stack.Screen name="MerchantShop" component={MerchantShopScreen} options={{ headerShown: false }} />
-                <Stack.Screen name="MerchantOrderDetail" component={MerchantOrderDetailScreen} />
-                <Stack.Screen name="MerchantProductEdit" component={MerchantProductEditScreen} />
-              </Stack.Navigator>
-            </NavigationContainer>
-            {splashDone ? null : <SplashScreen onDone={() => setSplashDone(true)} />}
-          </ToastProvider>
-        </CartProvider>
-      </AuthProvider>
+      <DisplayProvider stepIndex={textStep} setStepIndex={setTextStep}>
+        <AuthProvider>
+          <CartProvider>
+            <ToastProvider>
+              <Shell fontsSettled={fontsSettled} updatesChecked={updatesChecked} />
+            </ToastProvider>
+          </CartProvider>
+        </AuthProvider>
+      </DisplayProvider>
     </LanguageProvider>
   );
 }

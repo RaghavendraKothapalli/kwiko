@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "698516448793",
+    "project_id": "kwiko-bfe12",
+    "storage_bucket": "kwiko-bfe12.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:698516448793:android:a1fb0cb4db5080063eac88",
+        "android_client_info": {
+          "package_name": "com.kwiko.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMNAJpsjjsnZnbYHnjeDej4XA7Kghb-wU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

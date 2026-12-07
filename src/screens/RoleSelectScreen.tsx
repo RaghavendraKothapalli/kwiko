@@ -103,7 +103,7 @@ const s = StyleSheet.create({
     alignSelf: 'flex-end', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
     borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 7,
   },
-  langBtnText: { fontSize: 12, fontWeight: '700', color: colors.body },
+  langBtnText: { fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.body },
   brand: { alignItems: 'center', marginTop: spacing.xxl, marginBottom: spacing.xxxl },
   logo: { width: 76, height: 76, borderRadius: 22 },
   appName: { ...typo.display, color: colors.green900, marginTop: spacing.lg },
@@ -112,7 +112,7 @@ const s = StyleSheet.create({
     marginTop: spacing.lg, backgroundColor: colors.warnBg, borderRadius: radius.pill,
     paddingHorizontal: 12, paddingVertical: 5,
   },
-  devPillText: { fontSize: 10.5, fontWeight: '800', color: colors.warn, letterSpacing: 0.6 },
+  devPillText: { fontSize: 10.5, fontFamily: 'Figtree-ExtraBold', color: colors.warn, letterSpacing: 0.6 },
   roles: { gap: spacing.md },
   roleCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   roleIcon: {
@@ -121,16 +121,16 @@ const s = StyleSheet.create({
   },
   roleText: { flex: 1 },
   roleTitle: { ...typo.h3, color: colors.ink },
-  roleSub: { ...typo.small, color: colors.muted, marginTop: 3, fontWeight: '500' },
+  roleSub: { ...typo.small, color: colors.muted, marginTop: 3, fontFamily: 'Figtree-Medium' },
 
   merchantCard: { gap: spacing.sm },
   merchantHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginBottom: spacing.xs },
-  fieldLabel: { ...typo.small, color: colors.body, fontWeight: '700', marginTop: spacing.sm },
+  fieldLabel: { ...typo.small, color: colors.body, fontFamily: 'Figtree-Bold', marginTop: spacing.sm },
   shopIdInput: {
-    fontSize: 13, color: colors.ink, backgroundColor: colors.surfaceAlt,
+    fontSize: 13, fontFamily: 'Figtree-Regular', color: colors.ink, backgroundColor: colors.surfaceAlt,
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.line,
     paddingHorizontal: spacing.md, paddingVertical: 11,
   },
-  fieldHint: { ...typo.small, color: colors.faint, fontWeight: '500', lineHeight: 16 },
+  fieldHint: { ...typo.small, color: colors.faint, fontFamily: 'Figtree-Medium', lineHeight: 16 },
   merchantBtn: { marginTop: spacing.sm },
 });

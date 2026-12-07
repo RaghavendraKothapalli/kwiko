@@ -116,12 +116,12 @@ const s = StyleSheet.create({
   question: { ...typo.h2, color: colors.ink, textAlign: 'center' },
   starsWrap: { marginTop: spacing.xl },
   word: { ...typo.h3, color: colors.green900, marginTop: spacing.lg },
-  wordPlaceholder: { color: colors.faint, fontWeight: '600', fontSize: 12.5 },
+  wordPlaceholder: { color: colors.faint, fontFamily: 'Figtree-SemiBold', fontSize: 12.5 },
 
   commentCard: {},
   submitBtn: { marginTop: spacing.sm },
   orderNote: {
     ...typo.small, color: colors.faint, textAlign: 'center',
-    marginTop: spacing.lg, fontWeight: '600',
+    marginTop: spacing.lg, fontFamily: 'Figtree-SemiBold',
   },
 });

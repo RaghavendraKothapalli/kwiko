@@ -6,9 +6,16 @@ import { OrderStatus } from './types';
 // the customer's tracking screen reads to draw its stepper. Doing this in
 // one place means the dashboard, the order list and the order detail screen
 // can never drift into updating one table but not the other.
+/** Who moved it. The customer's tracking stepper prints this, and "the shop
+ *  marked it on the way" is a different sentence from "your delivery partner
+ *  picked it up" — so the caller says which it was rather than every row
+ *  claiming to be the shop. */
+export type StatusActor = 'shop' | 'rider' | 'customer' | 'system';
+
 export async function setOrderStatus(
   orderId: string,
-  next: OrderStatus
+  next: OrderStatus,
+  changedBy: StatusActor = 'shop'
 ): Promise<string | null> {
   const { error } = await supabase.from('orders').update({ status: next }).eq('id', orderId);
   if (error) return error.message;
@@ -16,7 +23,7 @@ export async function setOrderStatus(
   const { error: historyError } = await supabase.from('order_status_history').insert({
     order_id: orderId,
     status: next,
-    changed_by: 'shop',
+    changed_by: changedBy,
   });
   // The order itself moved, so this is not worth failing the action over —
   // but it does mean the customer's stepper is missing a step, so log it.

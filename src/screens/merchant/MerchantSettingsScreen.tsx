@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/MerchantContext';
+import { useAuth } from '../../lib/AuthContext';
 import { useLanguage } from '../../lib/LanguageContext';
 import { useToast } from '../../components/Toast';
 import { colors, radius, spacing, type as typo } from '../../lib/theme';
@@ -12,7 +13,7 @@ import {
 import { Toggle } from '../../components/merchantUi';
 import { LocationButton } from '../../components/LocationButton';
 import { Coords, formatCoords } from '../../lib/location';
-import { Vertical } from '../../lib/catalog';
+import { Vertical, isVertical } from '../../lib/catalog';
 import { TranslationKey } from '../../lib/LanguageContext';
 
 // 24-hour HH:MM. Anchored at both ends so "7:00pm" or "0900" is caught here
@@ -20,15 +21,26 @@ import { TranslationKey } from '../../lib/LanguageContext';
 // customers see.
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-// The three verticals a shop can trade in. This is the single most
+// The verticals a business can trade in. This is the single most
 // consequential setting on the screen: it decides which Home tab the shop
 // appears under and which category chips its products can be filed in, so it
 // is a picker rather than free text.
-const SHOP_TYPES: { key: Vertical; labelKey: TranslationKey }[] = [
-  { key: 'grocery', labelKey: 'mShopTypeGrocery' },
-  { key: 'meat', labelKey: 'mShopTypeMeat' },
-  { key: 'food', labelKey: 'mShopTypeFood' },
-];
+//
+// Typed as a full Record rather than a hand-written array, so adding a
+// vertical to catalog.ts fails the typecheck here until it has a label —
+// which is how a services provider ended up with no way to say what they do.
+const SHOP_TYPE_LABEL: Record<Vertical, TranslationKey> = {
+  grocery: 'mShopTypeGrocery',
+  meat: 'mShopTypeMeat',
+  food: 'mShopTypeFood',
+  services: 'mShopTypeServices',
+};
+
+const SHOP_TYPES: { key: Vertical; labelKey: TranslationKey }[] =
+  (Object.keys(SHOP_TYPE_LABEL) as Vertical[]).map((key) => ({
+    key,
+    labelKey: SHOP_TYPE_LABEL[key],
+  }));
 
 // Categories the app does not sell through yet still have to render on the
 // identity line for any shop already registered under one.
@@ -41,6 +53,14 @@ const DELIVERY_MIN = 5;
 const DELIVERY_MAX = 120;
 
 export default function MerchantSettingsScreen({ navigation }: any) {
+  const { logout } = useAuth();
+
+  const confirmLogout = () => {
+    Alert.alert(t('logoutConfirm'), t('logoutConfirmSub'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('menuLogout'), style: 'destructive', onPress: () => logout() },
+    ]);
+  };
   const { t } = useLanguage();
   const { toast } = useToast();
   const { shopId, shop, loading, refreshShop, setShopOpen } = useMerchant();
@@ -52,6 +72,15 @@ export default function MerchantSettingsScreen({ navigation }: any) {
   const [closesAt, setClosesAt] = useState(shop?.closes_at ?? '22:00');
   const [vertical, setVertical] = useState<Vertical | null>(null);
   const [deliveryMins, setDeliveryMins] = useState('20');
+  // Services only. A grocery shop has no three-hour visit window to fill,
+  // so the field is not shown to one — see the render below.
+  const [slotCapacity, setSlotCapacity] = useState('2');
+  const [capacityError, setCapacityError] = useState<string | null>(null);
+
+  // Driven by the picker on this screen, not by the saved shop row, so the
+  // capacity field appears the moment an owner switches their shop type to
+  // services rather than after a save-and-reload round trip.
+  const isServices = vertical === 'services';
   const [coords, setCoords] = useState<Coords | null>(null);
   // Whether the pin was captured on THIS screen. `coords` is seeded once on
   // mount, so writing it back on every save would mean an unrelated edit —
@@ -87,6 +116,7 @@ export default function MerchantSettingsScreen({ navigation }: any) {
     setOpensAt(shop.opens_at ?? '07:00');
     setClosesAt(shop.closes_at ?? '22:00');
     setDeliveryMins(String(shop.delivery_minutes ?? 20));
+    setSlotCapacity(String(shop.slot_capacity ?? 2));
     setCoords(
       shop.lat != null && shop.lng != null
         ? { lat: shop.lat, lng: shop.lng, accuracy: null }
@@ -95,11 +125,7 @@ export default function MerchantSettingsScreen({ navigation }: any) {
     // A shop registered under a category the app no longer sells through
     // (medicine, fruit_juice) leaves this null, so saving cannot silently
     // reassign it to groceries behind the owner's back.
-    setVertical(
-      shop.category === 'grocery' || shop.category === 'meat' || shop.category === 'food'
-        ? shop.category
-        : null
-    );
+    setVertical(isVertical(shop.category) ? shop.category : null);
   }, [shop]);
 
   if (loading || !shop) return <LoadingView />;
@@ -145,6 +171,15 @@ export default function MerchantSettingsScreen({ navigation }: any) {
       setDeliveryError(t('mDeliveryTimeInvalid'));
       bad = true;
     }
+    // Bounds match the CHECK constraint in 009_slots.sql, so a bad value is
+    // caught here with a readable message instead of coming back as a
+    // Postgres constraint violation the owner cannot act on.
+    const cap = Number(slotCapacity.trim());
+    const capBad = !Number.isInteger(cap) || cap < 1 || cap > 50;
+    if (isServices && capBad) {
+      setCapacityError(t('mSlotCapacityInvalid'));
+      bad = true;
+    }
     if (bad) return;
 
     setSaving(true);
@@ -157,6 +192,9 @@ export default function MerchantSettingsScreen({ navigation }: any) {
         opens_at: opensAt.trim(),
         closes_at: closesAt.trim(),
         delivery_minutes: mins,
+        // Only written by a services shop. Sending it from a kirana would
+        // overwrite a column that shop has no screen to see or correct.
+        ...(isServices ? { slot_capacity: Number(slotCapacity.trim()) } : {}),
         // Written as a pair, and only when this screen actually captured a
         // pin — see `pinTouched`. Half a coordinate is not a location, and a
         // lat with a null lng would slip past any constraint that inspects
@@ -344,6 +382,27 @@ export default function MerchantSettingsScreen({ navigation }: any) {
             error={deliveryError}
             style={s.field}
           />
+
+          {/* The single most consequential number a service provider sets.
+              It is what decides whether the app can sell a fifth cleaning on
+              a morning when four is all anybody can do — and until this
+              field existed, the answer was always yes. */}
+          {isServices ? (
+            <Field
+              label={t('mSlotCapacity')}
+              value={slotCapacity}
+              onChangeText={(next) => {
+                setSlotCapacity(next.replace(/[^0-9]/g, ''));
+                if (capacityError) setCapacityError(null);
+              }}
+              placeholder="2"
+              keyboardType="number-pad"
+              maxLength={2}
+              hint={t('mSlotCapacityHint')}
+              error={capacityError}
+              style={s.field}
+            />
+          ) : null}
         </Card>
 
         <Button
@@ -389,10 +448,22 @@ export default function MerchantSettingsScreen({ navigation }: any) {
             value={shopId.slice(0, 8).toUpperCase()}
           />
           <ListRow
+            icon="shield"
+            label={t('termsTitle')}
+            onPress={() => navigation.getParent()?.navigate('Legal', { role: 'merchant' })}
+          />
+          {/* This row used to point at RoleSelect — the dev-only screen whose
+              free-text shop-id box was a public door into any shop in town.
+              That screen is gone, and so is the question it answered: a shop
+              is now tied to a verified phone number, so "leave this shop"
+              means signing out, and getting back in means proving the number
+              again. Nothing to reset, nothing to navigate to: clearing the
+              session makes App.tsx render the login tree by itself. */}
+          <ListRow
             icon="power"
-            label={t('mSwitchShop')}
+            label={t('menuLogout')}
             tone="danger"
-            onPress={() => navigation.navigate('RoleSelect')}
+            onPress={confirmLogout}
             last
           />
         </Card>
@@ -410,8 +481,8 @@ const s = StyleSheet.create({
 
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
   identityText: { flex: 1 },
-  shopName: { fontSize: 16, fontWeight: '800', color: colors.onDark },
-  shopMeta: { fontSize: 11.5, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
+  shopName: { fontSize: 16, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
+  shopMeta: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
 
   statusCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   statusIcon: {
@@ -422,10 +493,10 @@ const s = StyleSheet.create({
   statusIconClosed: { backgroundColor: colors.dangerBg },
   statusText: { flex: 1 },
   statusTitle: { ...typo.h3, color: colors.ink },
-  statusSub: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500', lineHeight: 16 },
+  statusSub: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium', lineHeight: 16 },
 
   sectionTitle: {
-    ...typo.tiny, fontSize: 10, color: colors.muted,
+    ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Regular', color: colors.muted,
     marginTop: spacing.xxl, marginBottom: spacing.md,
   },
   field: { marginTop: spacing.lg },
@@ -433,10 +504,10 @@ const s = StyleSheet.create({
   hoursRow: { flexDirection: 'row', gap: spacing.md },
   hourField: { flex: 1 },
   typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  hoursHint: { fontSize: 11, color: colors.muted, fontWeight: '500', marginTop: spacing.md, lineHeight: 15 },
+  hoursHint: { fontSize: 11, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: spacing.md, lineHeight: 15 },
 
   pinCoords: {
-    fontSize: 11, fontWeight: '700', color: colors.muted,
+    fontSize: 11, fontFamily: 'Figtree-Bold', color: colors.muted,
     marginTop: spacing.sm, marginLeft: spacing.xs,
   },
   saveBtn: { marginTop: spacing.xl },
@@ -444,6 +515,6 @@ const s = StyleSheet.create({
 
   phoneHint: {
     fontSize: 11, color: colors.faint, textAlign: 'center',
-    marginTop: spacing.md, fontWeight: '500', lineHeight: 15,
+    marginTop: spacing.md, fontFamily: 'Figtree-Medium', lineHeight: 15,
   },
 });

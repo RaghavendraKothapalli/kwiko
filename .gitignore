@@ -30,8 +30,34 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# ---------------------------------------------------------------------------
+# Secrets
+#
+# The default Expo ignore file only covers `.env*.local`, which means a plain
+# `.env` — the file almost everyone actually creates — would have been
+# committed. These three lines are the difference between a leaked key and a
+# rotated one.
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# The Firebase ADMIN SDK private key. This is the one downloaded from Project
+# Settings -> Service Accounts, and it is a real credential: it can send a push
+# to every device you have ever registered. It belongs in EAS credentials and
+# nowhere else — never in this folder, and absolutely never in git history.
+#
+# NOTE: google-services.json is deliberately NOT ignored. That one is the
+# client config, it is designed to ship inside the APK, and EAS needs to find
+# it at build time. Ignoring it breaks your build for no security gain.
+*-firebase-adminsdk-*.json
+serviceAccountKey*.json
+service-account*.json
+
+# Supabase service_role key, if you ever keep one locally. Same rule as above:
+# it bypasses every row-level policy in the database.
+supabase/.env
+supabase/service_role*
 
 # typescript
 *.tsbuildinfo
@@ -39,3 +65,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Supabase CLI local link state (project ref, pooler URL, versions) — machine-specific, not source
+supabase/.temp/

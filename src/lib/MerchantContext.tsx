@@ -73,7 +73,7 @@ export function MerchantProvider({
         // lat/lng for the same reason: the settings form seeds its pin from
         // this row, and a column missing from the select reads as null, which
         // the form would then happily write back over a real value.
-        'id, name, category, address, is_open, is_approved, commission_rate, owner_phone, opens_at, closes_at, tagline, delivery_minutes, avg_rating, rating_count, lat, lng'
+        'id, name, category, address, is_open, is_approved, commission_rate, owner_phone, opens_at, closes_at, tagline, delivery_minutes, slot_capacity, avg_rating, rating_count, lat, lng'
       )
       .eq('id', shopId)
       .maybeSingle();

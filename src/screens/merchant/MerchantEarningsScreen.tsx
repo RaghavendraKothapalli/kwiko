@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -70,12 +71,19 @@ export default function MerchantEarningsScreen({ navigation }: any) {
   // Only the very first fetch blocks the screen. Switching period refetches
   // in place, so the chips stay put and the numbers update under them
   // instead of the whole screen flashing to a spinner on every tap.
-  useEffect(() => {
-    (async () => {
-      await load();
-      setLoading(false);
-    })();
-  }, [load]);
+  // useFocusEffect, not useEffect: the merchant tabs stay mounted, so with a
+  // plain mount effect the sequence "open Earnings → go to Orders → mark one
+  // delivered → come back" left the net figure, the delivered count and the
+  // list all showing the state from before the delivery. Dashboard, Orders
+  // and Catalogue all refetch on focus for exactly this reason.
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        await load();
+        setLoading(false);
+      })();
+    }, [load])
+  );
 
   const totals = useMemo(() => {
     const gross = orders.reduce((sum, o) => sum + Number(o.goods_total ?? 0), 0);
@@ -212,9 +220,9 @@ const s = StyleSheet.create({
   list: { paddingBottom: spacing.xxxl, gap: spacing.md },
 
   heroBox: { marginTop: spacing.xl },
-  heroLabel: { ...typo.tiny, fontSize: 10, color: colors.yellow },
-  heroValue: { fontSize: 34, fontWeight: '800', color: colors.onDark, marginTop: 4 },
-  heroMeta: { fontSize: 12, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
+  heroLabel: { ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Regular', color: colors.yellow },
+  heroValue: { fontSize: 34, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, marginTop: 4 },
+  heroMeta: { fontSize: 12, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
 
   chipWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
   statRow: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.lg },
@@ -232,7 +240,7 @@ const s = StyleSheet.create({
   },
   calendarText: { flex: 1 },
   calendarTitle: { ...typo.bodyStrong, color: colors.ink },
-  calendarSub: { ...typo.small, color: colors.muted, fontWeight: '500', marginTop: 2 },
+  calendarSub: { ...typo.small, color: colors.muted, fontFamily: 'Figtree-Medium', marginTop: 2 },
 
   sectionTitle: {
     ...typo.h3, color: colors.ink,
@@ -245,7 +253,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.surfaceAlt, borderRadius: radius.md,
     padding: spacing.md, marginTop: spacing.md,
   },
-  noteText: { flex: 1, fontSize: 11.5, color: colors.muted, lineHeight: 16, fontWeight: '500' },
+  noteText: { flex: 1, fontSize: 11.5, color: colors.muted, lineHeight: 16, fontFamily: 'Figtree-Medium' },
 
   orderCard: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
@@ -256,9 +264,9 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   orderInfo: { flex: 1 },
-  orderId: { fontSize: 13.5, fontWeight: '800', color: colors.ink, letterSpacing: 0.3 },
-  orderDate: { ...typo.small, color: colors.muted, marginTop: 2, fontWeight: '500' },
+  orderId: { fontSize: 13.5, fontFamily: 'Figtree-ExtraBold', color: colors.ink, letterSpacing: 0.3 },
+  orderDate: { ...typo.small, color: colors.muted, marginTop: 2, fontFamily: 'Figtree-Medium' },
   orderMoney: { alignItems: 'flex-end' },
-  orderPayout: { fontSize: 15, fontWeight: '800', color: colors.green900 },
-  orderGross: { fontSize: 10.5, fontWeight: '600', color: colors.faint, marginTop: 2 },
+  orderPayout: { fontSize: 15, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
+  orderGross: { fontSize: 10.5, fontFamily: 'Figtree-SemiBold', color: colors.faint, marginTop: 2 },
 });

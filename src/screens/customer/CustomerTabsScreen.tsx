@@ -5,6 +5,7 @@ import { useCart } from '../../lib/CartContext';
 import { useLanguage, TranslationKey } from '../../lib/LanguageContext';
 import { colors, spacing } from '../../lib/theme';
 import { Icon, IconName } from '../../components/Icon';
+import { LiveOrderBar, useLiveOrder, LIVE_BAR_HEIGHT, LiveOrder } from '../../components/LiveOrderBar';
 
 import HomeScreen from './HomeScreen';
 import SearchScreen from './SearchScreen';
@@ -32,12 +33,23 @@ const TABS: { name: string; icon: IconName; labelKey: TranslationKey }[] = [
   { name: 'CAccount', icon: 'navAccount', labelKey: 'navAccount' },
 ];
 
-function CustomerTabBar({ state, navigation }: BottomTabBarProps) {
+function CustomerTabBar({
+  state, navigation, liveOrder,
+}: BottomTabBarProps & { liveOrder: LiveOrder | null }) {
   const { t } = useLanguage();
   const { count } = useCart();
 
   return (
     <View style={s.host} pointerEvents="box-none">
+      {liveOrder ? (
+        <LiveOrderBar
+          order={liveOrder}
+          // The tab navigator is nested inside the root stack, so the route
+          // is pushed on the parent — navigating on this navigator would
+          // look for an "OrderTracking" tab that does not exist.
+          onPress={() => navigation.getParent()?.navigate('OrderTracking', { orderId: liveOrder.id })}
+        />
+      ) : null}
       <View style={s.bar}>
         {state.routes.map((route, index) => {
           const meta = TABS.find((tab) => tab.name === route.name);
@@ -91,13 +103,26 @@ function CustomerTabBar({ state, navigation }: BottomTabBarProps) {
 }
 
 export default function CustomerTabsScreen() {
+  const liveOrder = useLiveOrder();
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.bg },
+        // Every tab screen already reserves theme.layout.tabBarSpace for the
+        // floating bar. The live strip is the one thing that can appear or
+        // disappear underneath them at runtime, and a static constant cannot
+        // follow that — so the scene itself gives up the extra height while a
+        // strip is showing. Without this the strip covers the last row of
+        // whatever is scrolled to the bottom, which is worst precisely on the
+        // Cart and Orders screens a customer with a live order is most likely
+        // to be looking at.
+        sceneStyle: {
+          backgroundColor: colors.bg,
+          paddingBottom: liveOrder ? LIVE_BAR_HEIGHT : 0,
+        },
       }}
-      tabBar={(props) => <CustomerTabBar {...props} />}
+      tabBar={(props) => <CustomerTabBar {...props} liveOrder={liveOrder} />}
     >
       <Tab.Screen name="CHome" component={HomeScreen} />
       <Tab.Screen name="CSearch" component={SearchScreen} />
@@ -137,7 +162,7 @@ const s = StyleSheet.create({
   // Without it the label does not truncate under pressure, it overflows — and
   // at a 1.3× accessibility font scale on a 320dp phone the active tab's text
   // would render straight over the icon of the tab beside it.
-  labelActive: { flexShrink: 1, fontSize: 11.5, fontWeight: '800', color: colors.onAccent },
+  labelActive: { flexShrink: 1, fontSize: 11.5, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
 
   badge: {
     position: 'absolute', top: -6, right: -9,
@@ -146,6 +171,6 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   badgeOnActive: { backgroundColor: colors.onAccent },
-  badgeText: { fontSize: 9.5, fontWeight: '800', color: colors.onAccent },
+  badgeText: { fontSize: 9.5, fontFamily: 'Figtree-ExtraBold', color: colors.onAccent },
   badgeTextOnActive: { color: colors.yellow },
 });

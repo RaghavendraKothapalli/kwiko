@@ -83,7 +83,7 @@ const btn = StyleSheet.create({
   },
   auto: { alignSelf: 'flex-start' },
   inner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  label: { fontSize: 15, fontWeight: '800' },
+  label: { fontSize: 15, fontFamily: 'Figtree-ExtraBold' },
 });
 
 /* ------------------------------------------------------------------ *
@@ -250,7 +250,7 @@ export function Pill({ label, tone = 'neutral' }: { label: string; tone?: PillTo
 
 const pill = StyleSheet.create({
   base: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, alignSelf: 'flex-start' },
-  text: { fontSize: 11, fontWeight: '800' },
+  text: { fontSize: 11, fontFamily: 'Figtree-ExtraBold' },
 });
 
 /* ------------------------------------------------------------------ */
@@ -278,7 +278,7 @@ const section = StyleSheet.create({
     marginHorizontal: spacing.lg, marginTop: spacing.xxl, marginBottom: spacing.lg,
   },
   title: { ...typo.h3, color: colors.ink },
-  action: { color: colors.green900, fontWeight: '700', fontSize: 12.5 },
+  action: { color: colors.green900, fontFamily: 'Figtree-Bold', fontSize: 12.5 },
 });
 
 /* ------------------------------------------------------------------ */
@@ -366,7 +366,7 @@ const detail = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, gap: spacing.md },
   label: { ...typo.body, color: colors.body, flex: 1 },
   value: { ...typo.bodyStrong, color: colors.ink },
-  strong: { fontSize: 16, fontWeight: '800', color: colors.ink },
+  strong: { fontSize: 16, fontFamily: 'Figtree-ExtraBold', color: colors.ink },
 });
 
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
@@ -443,8 +443,8 @@ const sh = StyleSheet.create({
   // One chevron asset, flipped, rather than shipping a second near-identical PNG.
   backIcon: { transform: [{ rotate: '180deg' }] },
   titleWrap: { flex: 1 },
-  subtitle: { ...typo.tiny, fontSize: 9.5, color: colors.onDarkMuted },
-  title: { fontSize: 19, fontWeight: '800', color: colors.onDark, marginTop: 2 },
+  subtitle: { ...typo.tiny, fontSize: 9.5, fontFamily: 'Figtree-Regular', color: colors.onDarkMuted },
+  title: { fontSize: 19, fontFamily: 'Figtree-ExtraBold', color: colors.onDark, marginTop: 2 },
 });
 
 /* ------------------------------------------------------------------ */
@@ -496,7 +496,7 @@ export function Avatar({
 
 const av = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center' },
-  text: { fontWeight: '800', letterSpacing: 0.4 },
+  text: { fontFamily: 'Figtree-ExtraBold', letterSpacing: 0.4 },
 });
 
 /* ------------------------------------------------------------------ */
@@ -608,7 +608,7 @@ export function Field({
 
 const fld = StyleSheet.create({
   wrap: { gap: 7 },
-  label: { ...typo.tiny, fontSize: 10, color: colors.muted },
+  label: { ...typo.tiny, fontSize: 10, fontFamily: 'Figtree-Regular', color: colors.muted },
   box: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     backgroundColor: colors.surface,
@@ -621,8 +621,8 @@ const fld = StyleSheet.create({
   prefix: { ...typo.bodyStrong, color: colors.muted },
   input: { flex: 1, ...typo.bodyStrong, color: colors.ink, paddingVertical: 0 },
   inputMultiline: { minHeight: 68, lineHeight: 20 },
-  hint: { fontSize: 11, color: colors.muted, fontWeight: '500', lineHeight: 15 },
-  error: { fontSize: 11, color: colors.danger, fontWeight: '700', lineHeight: 15 },
+  hint: { fontSize: 11, color: colors.muted, fontFamily: 'Figtree-Medium', lineHeight: 15 },
+  error: { fontSize: 11, color: colors.danger, fontFamily: 'Figtree-Bold', lineHeight: 15 },
 });
 
 /* ------------------------------------------------------------------ */
@@ -665,8 +665,8 @@ const stp = StyleSheet.create({
     backgroundColor: colors.green100, borderRadius: radius.md, paddingHorizontal: 3,
   },
   btn: { alignItems: 'center', justifyContent: 'center' },
-  count: { minWidth: 26, textAlign: 'center', fontSize: 14, fontWeight: '800', color: colors.green900 },
-  countCompact: { minWidth: 22, fontSize: 13 },
+  count: { minWidth: 26, textAlign: 'center', fontSize: 14, fontFamily: 'Figtree-ExtraBold', color: colors.green900 },
+  countCompact: { minWidth: 22, fontSize: 13, fontFamily: 'Figtree-Regular' },
 });
 
 /* ------------------------------------------------------------------ */
@@ -704,10 +704,10 @@ export function Price({
 
 const pr = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  price: { fontWeight: '800', color: colors.ink },
-  mrp: { fontWeight: '600', color: colors.faint, textDecorationLine: 'line-through' },
+  price: { fontFamily: 'Figtree-ExtraBold', color: colors.ink },
+  mrp: { fontFamily: 'Figtree-SemiBold', color: colors.faint, textDecorationLine: 'line-through' },
   badge: { backgroundColor: colors.warnBg, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
-  badgeText: { fontSize: 10, fontWeight: '800', color: colors.warn },
+  badgeText: { fontSize: 10, fontFamily: 'Figtree-ExtraBold', color: colors.warn },
 });
 
 /* ------------------------------------------------------------------ */
@@ -887,8 +887,8 @@ const rc = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 3,
     borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 3,
   },
-  value: { fontSize: 10.5, fontWeight: '800' },
-  new: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.3 },
+  value: { fontSize: 10.5, fontFamily: 'Figtree-ExtraBold' },
+  new: { fontSize: 9.5, fontFamily: 'Figtree-ExtraBold', letterSpacing: 0.3 },
 });
 
 /* ------------------------------------------------------------------ *
@@ -932,6 +932,6 @@ const ch = StyleSheet.create({
     borderColor: colors.line, backgroundColor: colors.surface,
   },
   chipActive: { backgroundColor: colors.green900, borderColor: colors.green900 },
-  text: { fontSize: 12, fontWeight: '700', color: colors.body },
-  textActive: { color: colors.onAccent, fontWeight: '800' },
+  text: { fontSize: 12, fontFamily: 'Figtree-Bold', color: colors.body },
+  textActive: { color: colors.onAccent, fontFamily: 'Figtree-ExtraBold' },
 });

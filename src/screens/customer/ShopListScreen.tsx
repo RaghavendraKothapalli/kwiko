@@ -8,7 +8,7 @@ import { colors, radius, spacing, type as typo } from '../../lib/theme';
 import { Icon } from '../../components/Icon';
 import { EmptyState, SkeletonList, RatingChip, Chip } from '../../components/ui';
 import { CATEGORY_ART } from '../../components/art';
-import { Vertical, verticalDef } from '../../lib/catalog';
+import { Vertical, verticalDef, isVertical } from '../../lib/catalog';
 import { Shop } from '../../lib/types';
 
 // Every shop in one vertical. This was the last screen still wearing the
@@ -25,8 +25,10 @@ export default function ShopListScreen({ route, navigation }: any) {
   // still accepted so an existing deep link or a back-stack entry from a
   // previous build does not land on an empty list.
   const raw: string | undefined = route.params?.vertical ?? route.params?.category;
-  const vertical: Vertical =
-    raw === 'meat' || raw === 'food' || raw === 'grocery' ? raw : 'grocery';
+  // Data-driven rather than a list of the verticals that existed when this
+  // line was written: the hardcoded version silently sent every "All
+  // services" tap to the grocery shop list.
+  const vertical: Vertical = isVertical(raw) ? raw : 'grocery';
   const def = verticalDef(vertical);
 
   const { t } = useLanguage();
@@ -245,8 +247,8 @@ const s = StyleSheet.create({
   // One chevron asset, flipped, rather than shipping a second near-identical PNG.
   backIcon: { transform: [{ rotate: '180deg' }] },
   headerText: { flex: 1 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: colors.onDark },
-  headerMeta: { fontSize: 11.5, fontWeight: '600', color: colors.onDarkMuted, marginTop: 2 },
+  headerTitle: { fontSize: 18, fontFamily: 'Figtree-ExtraBold', color: colors.onDark },
+  headerMeta: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.onDarkMuted, marginTop: 2 },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
@@ -254,7 +256,7 @@ const s = StyleSheet.create({
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.onDarkBorder,
     paddingHorizontal: spacing.lg, height: 44, marginTop: spacing.lg,
   },
-  searchInput: { flex: 1, color: colors.onDark, fontSize: 13.5, fontWeight: '600', paddingVertical: 0 },
+  searchInput: { flex: 1, color: colors.onDark, fontSize: 13.5, fontFamily: 'Figtree-SemiBold', paddingVertical: 0 },
 
   filterWrap: {
     flexDirection: 'row', gap: spacing.sm,
@@ -275,11 +277,11 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(8,11,9,0.74)',
     alignItems: 'center', justifyContent: 'center',
   },
-  closedText: { fontSize: 12, fontWeight: '800', color: colors.onDarkMuted, letterSpacing: 0.3 },
+  closedText: { fontSize: 12, fontFamily: 'Figtree-ExtraBold', color: colors.onDarkMuted, letterSpacing: 0.3 },
 
   body: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: 3 },
   name: { ...typo.h3, color: colors.ink },
-  tagline: { fontSize: 11.5, fontWeight: '600', color: colors.muted, lineHeight: 16 },
+  tagline: { fontSize: 11.5, fontFamily: 'Figtree-SemiBold', color: colors.muted, lineHeight: 16 },
 
   // paddingRight reserves the chevron's lane. Without it a long address
   // chip shrinks to fill the row and its truncated text runs underneath the
@@ -294,7 +296,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.surfaceAlt, borderRadius: radius.sm,
     paddingHorizontal: 8, paddingVertical: 4,
   },
-  metaChipText: { flexShrink: 1, fontSize: 10.5, fontWeight: '700', color: colors.body },
+  metaChipText: { flexShrink: 1, fontSize: 10.5, fontFamily: 'Figtree-Bold', color: colors.body },
 
   chevron: { position: 'absolute', right: spacing.lg, bottom: spacing.lg + 2 },
 });

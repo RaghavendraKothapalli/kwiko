@@ -2,7 +2,7 @@
 
 **Hyperlocal quick-commerce for Kovvur, Andhra Pradesh** — groceries, food, medicine and local services, delivered by neighbourhood shops and riders. Built solo, Telugu-first, for a town the big quick-commerce players don't serve.
 
-> **Status:** pre-launch, in active development. Private repository.
+> **Status:** pre-launch, in active development.
 
 ---
 
